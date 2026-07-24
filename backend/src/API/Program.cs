@@ -132,9 +132,17 @@ catch (Exception ex)
 }
 
 // Pipeline
-// Serve Angular SPA from wwwroot (built frontend)
+// Serve the Angular SPA from wwwroot *only when it has been copied there*
+// (see scripts/copy-spa.sh / copy-spa.bat). In production the SPA is served by
+// the nginx container (docker-compose.prod.yml); in dev by `ng serve` + proxy.
+// Guarding on File.Exists keeps this mode opt-in and avoids a 404 fallback when
+// wwwroot/index.html is absent.
 app.UseStaticFiles();
-app.MapFallbackToFile("index.html");
+var spaIndex = Path.Combine(app.Environment.ContentRootPath, "wwwroot", "index.html");
+if (File.Exists(spaIndex))
+{
+    app.MapFallbackToFile("index.html");
+}
 
 if (app.Environment.IsDevelopment())
 {
