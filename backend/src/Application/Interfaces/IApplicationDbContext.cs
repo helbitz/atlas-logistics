@@ -10,6 +10,7 @@ namespace Atlas.Application.Interfaces;
 public interface IApplicationDbContext
 {
     DbSet<Vehicle> Vehicles { get; }
+    DbSet<VehicleTelemetry> TelemetryRecords { get; }
     DbSet<DriverProfile> Drivers { get; }
     DbSet<Delivery> Deliveries { get; }
     DbSet<WorkOrder> WorkOrders { get; }

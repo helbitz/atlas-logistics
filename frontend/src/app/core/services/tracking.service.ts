@@ -27,6 +27,15 @@ export class TrackingService {
     }
   }
 
+  /** Register a handler for org-scoped fleet position updates. */
+  onFleetUpdate(callback: (update: { vehicleId: number; latitude: number; longitude: number }) => void): void {
+    const conn = this._connection();
+    if (!conn) return;
+    conn.on('FleetMapUpdate', (data: any) => {
+      callback({ vehicleId: data.vehicleId, latitude: data.latitude, longitude: data.longitude });
+    });
+  }
+
   subscribeToVehicle(vehicleId: number, callback: (telemetry: VehicleTelemetry) => void): void {
     const conn = this._connection();
     if (!conn) return;
