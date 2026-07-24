@@ -29,7 +29,7 @@ jobs:
         run: dotnet build backend/Atlas.sln --configuration Release --no-restore
       
       - name: Test
-        run: dotnet test backend/Atlas.sln --configuration Release --no-build --verbosity normal
+        run: dotnet test backend/tests/Atlas.Application.Tests/Atlas.Application.Tests.csproj --configuration Release --verbosity normal
       
       - name: Publish
         run: dotnet publish backend/src/API/Atlas.API.csproj -c Release -o ./publish
@@ -58,6 +58,10 @@ jobs:
       
       - name: Lint
         run: npx ng lint
+        working-directory: ./frontend
+      
+      - name: Test
+        run: npm test
         working-directory: ./frontend
       
       - name: Build

@@ -9,6 +9,7 @@ import { firstValueFrom } from 'rxjs';
 import { TrackingService } from '../../core/services/tracking.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ApiService } from '../../core/services/api.service';
+import { randomWalk } from '../../core/util/geo.util';
 
 interface MapVehicle {
   id: number;
@@ -145,8 +146,7 @@ export class TrackingMapComponent implements OnInit, OnDestroy {
     try {
       for (const v of this.vehicles) {
         // Random walk within ~1.1km (0.01 deg) of the current position.
-        const lat = Math.max(-89, Math.min(89, v.latitude + (Math.random() - 0.5) * 0.02));
-        const lng = Math.max(-179, Math.min(179, v.longitude + (Math.random() - 0.5) * 0.02));
+        const { latitude: lat, longitude: lng } = randomWalk(v.latitude, v.longitude, 0.02);
         const speed = v.status === 'Idle' ? 0 : Math.round(20 + Math.random() * 60);
 
         v.latitude = lat;
