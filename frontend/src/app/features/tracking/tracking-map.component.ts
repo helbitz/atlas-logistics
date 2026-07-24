@@ -5,8 +5,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
+import { firstValueFrom } from 'rxjs';
 import { TrackingService } from '../../core/services/tracking.service';
 import { AuthService } from '../../core/services/auth.service';
+import { ApiService } from '../../core/services/api.service';
 
 interface MapVehicle {
   id: number;
@@ -26,8 +28,10 @@ interface MapVehicle {
 export class TrackingMapComponent implements OnInit, OnDestroy {
   private tracking = inject(TrackingService);
   private auth = inject(AuthService);
+  private api = inject(ApiService);
 
   mapLoaded = false;
+  simulating = false;
   vehicles: MapVehicle[] = [
     { id: 1, licensePlate: 'TRK-001', latitude: 40.7128, longitude: -74.0060, speed: 55, status: 'Active' },
     { id: 2, licensePlate: 'VAN-003', latitude: 40.7580, longitude: -73.9855, speed: 0, status: 'Idle' },
@@ -127,6 +131,48 @@ export class TrackingMapComponent implements OnInit, OnDestroy {
     if (marker) {
       marker.setLatLng([update.latitude, update.longitude]);
       marker.setPopupContent(`<strong>${v.licensePlate}</strong><br>Status: ${v.status}<br>Speed: ${v.speed} km/h`);
+    }
+  }
+
+  /**
+   * Dev helper: nudge each seeded vehicle's position and push it through the real
+   * telemetry ingestion endpoint, so the live map can be exercised without a GPS device.
+   * Also updates markers locally so movement is visible even if SignalR isn't connected.
+   */
+  async simulateTelemetry(): Promise<void> {
+    if (this.simulating) return;
+    this.simulating = true;
+    try {
+      for (const v of this.vehicles) {
+        // Random walk within ~1.1km (0.01 deg) of the current position.
+        const lat = Math.max(-89, Math.min(89, v.latitude + (Math.random() - 0.5) * 0.02));
+        const lng = Math.max(-179, Math.min(179, v.longitude + (Math.random() - 0.5) * 0.02));
+        const speed = v.status === 'Idle' ? 0 : Math.round(20 + Math.random() * 60);
+
+        v.latitude = lat;
+        v.longitude = lng;
+        v.speed = speed;
+        const marker = this.markers.get(v.id);
+        if (marker) {
+          marker.setLatLng([lat, lng]);
+          marker.setPopupContent(`<strong>${v.licensePlate}</strong><br>Status: ${v.status}<br>Speed: ${v.speed} km/h`);
+        }
+
+        try {
+          await firstValueFrom(
+            this.api.post('/telemetry/ingest', {
+              vehicleId: v.id,
+              latitude: lat,
+              longitude: lng,
+              speedKmh: speed,
+            })
+          );
+        } catch {
+          // Ingestion may 404 if the vehicle id doesn't exist in the DB; ignore for the demo.
+        }
+      }
+    } finally {
+      this.simulating = false;
     }
   }
 

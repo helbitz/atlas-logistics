@@ -2,7 +2,12 @@
 <div class="page">
   <div class="page-header">
     <h1>Live Fleet Tracking</h1>
-    <button mat-raised-button color="primary"><mat-icon>refresh</mat-icon>Refresh Positions</button>
+    <div class="header-actions">
+      <button mat-raised-button color="primary" (click)="simulateTelemetry()" [disabled]="simulating">
+        <mat-icon>play_arrow</mat-icon>{{ simulating ? 'Simulating…' : 'Simulate Telemetry' }}
+      </button>
+      <button mat-raised-button color="primary"><mat-icon>refresh</mat-icon>Refresh Positions</button>
+    </div>
   </div>
 
   <div class="tracking-layout">
