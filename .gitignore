@@ -50,8 +50,9 @@ Thumbs.db
 
 # ============================================================
 # Local secrets / environment overrides (keep templates)
-# ============================================================
+# Local secrets / environment overrides (keep templates)
 appsettings.Local.json
 appsettings.Secrets.json
 .env
-.env.*
+# .env.example is intentionally tracked as a template
+!.env.example

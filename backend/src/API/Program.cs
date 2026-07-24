@@ -58,6 +58,31 @@ builder.Services.AddAuthorization(options =>
         options.AddPolicy(role, policy => policy.RequireRole(role));
 });
 
+// Secret/environment validation. The committed appsettings.json no longer contains a
+// real JWT key or DB password; they MUST be supplied via environment variables
+// (Jwt__Key, ConnectionStrings__DefaultConnection) or user-secrets. Fail fast in
+// Production so a default/placeholder secret can never ship.
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey))
+{
+    if (builder.Environment.IsProduction())
+        throw new InvalidOperationException(
+            "JWT:Key is not configured. Set the 'Jwt__Key' environment variable (or user-secret) before running in Production.");
+    jwtKey = "DEV-INSECURE-KEY-ONLY-FOR-LOCAL-Atlas-Secret-Key-Change-In-Production";
+    Console.WriteLine("WARNING: Jwt:Key not set; using an insecure DEV-only key. Do NOT use in Production.");
+}
+if (jwtKey.Length < 32)
+    throw new InvalidOperationException("JWT:Key must be at least 32 characters long.");
+
+var defaultConnection = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(defaultConnection) || defaultConnection.Contains("CHANGEME"))
+{
+    if (builder.Environment.IsProduction())
+        throw new InvalidOperationException(
+            "ConnectionStrings:DefaultConnection is not configured. Set the 'ConnectionStrings__DefaultConnection' " +
+            "environment variable (or user-secret) before running in Production.");
+}
+
 // CORS - allow all origins for development (no credentials needed, JWT is in headers)
 builder.Services.AddCors(options =>
 {

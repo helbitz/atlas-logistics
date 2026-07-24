@@ -46,10 +46,26 @@ public class GetDashboardStatsQueryHandler : IRequestHandler<GetDashboardStatsQu
                  w.Status != Atlas.Domain.Enums.MaintenanceStatus.Completed &&
                  w.Status != Atlas.Domain.Enums.MaintenanceStatus.Cancelled).CountAsync(cancellationToken);
 
+        // Average delivery time (hours) across completed deliveries that have both timestamps.
+        var completedDeliveries = await ((System.Linq.IQueryable<Atlas.Domain.Entities.Dispatch.Delivery>)_context.Deliveries)
+            .Where(d => d.Status == Atlas.Domain.Enums.DeliveryStatus.Delivered &&
+                        d.ActualPickupDate != null && d.ActualDeliveryDate != null)
+            .ToListAsync(cancellationToken);
+        double averageDeliveryTimeHours = completedDeliveries.Count == 0
+            ? 0.0
+            : completedDeliveries.Average(d =>
+                ((DateTime)d.ActualDeliveryDate! - (DateTime)d.ActualPickupDate!).TotalHours);
+
+        // On-time delivery rate: completed deliveries whose actual delivery was on/before scheduled.
+        double onTimeDeliveryRate = completedDeliveries.Count == 0
+            ? 0.0
+            : (double)completedDeliveries.Count(d => d.ActualDeliveryDate! <= d.ScheduledDeliveryDate) /
+              completedDeliveries.Count;
+
         return new DashboardStatsDto(
             totalVehicles, activeVehicles, totalDrivers, availableDrivers,
             pendingDeliveries, inTransitDeliveries, completedToday, overdueMaintenance,
-            0.0, 0.0
+            Math.Round(averageDeliveryTimeHours, 2), Math.Round(onTimeDeliveryRate, 4)
         );
     }
 }

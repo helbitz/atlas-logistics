@@ -30,7 +30,9 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=atlas;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
-      - Jwt__Key=${JWT_KEY:-Atlas-Secret-Key-Change-In-Production-Must-Be-At-Least-32-Chars}
+      # JWT__Key MUST be supplied via environment (e.g. `export JWT_KEY=...` or in a .env file).
+      # A placeholder default is intentionally NOT provided so Production never ships with a known key.
+      - Jwt__Key=${JWT_KEY}
     depends_on:
       postgres:
         condition: service_healthy
