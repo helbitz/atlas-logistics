@@ -1,4 +1,5 @@
 using MediatR;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Atlas.Application.Interfaces;
 
@@ -24,6 +25,28 @@ public record UpdateVehicleCommand(
     string? PhotoUrl = null
 ) : IRequest<bool>;
 
+public class UpdateVehicleCommandValidator : AbstractValidator<UpdateVehicleCommand>
+{
+    public UpdateVehicleCommandValidator()
+    {
+        RuleFor(x => x.Id).GreaterThan(0);
+        RuleFor(x => x.LicensePlate).MaximumLength(20).When(x => x.LicensePlate != null);
+        RuleFor(x => x.Vin).Length(17).When(x => x.Vin != null);
+        RuleFor(x => x.Year).InclusiveBetween(1900, 2100).When(x => x.Year.HasValue);
+        RuleFor(x => x.Type)
+            .Must(BeValidEnum<Atlas.Domain.Enums.VehicleType>)
+            .WithMessage("'{PropertyName}' must be a valid vehicle type.")
+            .When(x => !string.IsNullOrEmpty(x.Type));
+        RuleFor(x => x.Status)
+            .Must(BeValidEnum<Atlas.Domain.Enums.VehicleStatus>)
+            .WithMessage("'{PropertyName}' must be a valid vehicle status.")
+            .When(x => !string.IsNullOrEmpty(x.Status));
+    }
+
+    private static bool BeValidEnum<TEnum>(string? value) where TEnum : struct, Enum
+        => !string.IsNullOrEmpty(value) && Enum.TryParse<TEnum>(value, ignoreCase: true, out _);
+}
+
 public class UpdateVehicleCommandHandler : IRequestHandler<UpdateVehicleCommand, bool>
 {
     private readonly IApplicationDbContext _context;
@@ -46,11 +69,13 @@ public class UpdateVehicleCommandHandler : IRequestHandler<UpdateVehicleCommand,
         if (!string.IsNullOrEmpty(request.Model)) vehicle.Model = request.Model;
         if (request.Year.HasValue) vehicle.Year = request.Year.Value;
         
-        if (!string.IsNullOrEmpty(request.Type))
-            vehicle.Type = Enum.Parse<Atlas.Domain.Enums.VehicleType>(request.Type, ignoreCase: true);
+        if (!string.IsNullOrEmpty(request.Type) &&
+            Enum.TryParse<Atlas.Domain.Enums.VehicleType>(request.Type, ignoreCase: true, out var type))
+            vehicle.Type = type;
             
-        if (!string.IsNullOrEmpty(request.Status))
-            vehicle.Status = Enum.Parse<Atlas.Domain.Enums.VehicleStatus>(request.Status, ignoreCase: true);
+        if (!string.IsNullOrEmpty(request.Status) &&
+            Enum.TryParse<Atlas.Domain.Enums.VehicleStatus>(request.Status, ignoreCase: true, out var status))
+            vehicle.Status = status;
 
         if (request.MaxWeightKg.HasValue) vehicle.MaxWeightKg = request.MaxWeightKg.Value;
         if (request.VolumeCubicMeters.HasValue) vehicle.VolumeCubicMeters = request.VolumeCubicMeters.Value;

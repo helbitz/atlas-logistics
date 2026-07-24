@@ -17,6 +17,10 @@ public class ApplicationUser : IdentityUser<long>
     public string? PreferredLanguage { get; set; } = "en-US";
     public string? TimeZone { get; set; } = "UTC";
     
+    // Refresh token (persisted so it can be validated; cleared on logout / rotation)
+    public string? RefreshToken { get; set; }
+    public DateTime? RefreshTokenExpiry { get; set; }
+    
     // Navigation properties
     public long OrganizationId { get; set; }
     public ApplicationOrganization? Organization { get; set; }

@@ -29,7 +29,14 @@ public class CreateVehicleCommandValidator : AbstractValidator<CreateVehicleComm
         RuleFor(x => x.Model).NotEmpty().MaximumLength(50);
         RuleFor(x => x.Year).InclusiveBetween(1900, 2100);
         RuleFor(x => x.MaxWeightKg).GreaterThan(0);
+        RuleFor(x => x.Type)
+            .Must(BeValidEnum<Atlas.Domain.Enums.VehicleType>)
+            .WithMessage("'{PropertyName}' must be a valid vehicle type (e.g. Truck, Van, CargoBike).")
+            .When(x => !string.IsNullOrEmpty(x.Type));
     }
+
+    private static bool BeValidEnum<TEnum>(string? value) where TEnum : struct, Enum
+        => !string.IsNullOrEmpty(value) && Enum.TryParse<TEnum>(value, ignoreCase: true, out _);
 }
 
 public class CreateVehicleCommandHandler : IRequestHandler<CreateVehicleCommand, long>

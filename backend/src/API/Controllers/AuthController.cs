@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Atlas.Domain.Entities.Identity;
 using Atlas.Infrastructure.Services;
 
@@ -36,19 +37,73 @@ public class AuthController : ControllerBase
 
         var roles = await _userManager.GetRolesAsync(user);
         
+        var refreshToken = _tokenService.GenerateRefreshToken();
+        user.RefreshToken = refreshToken;
+        user.RefreshTokenExpiry = DateTime.UtcNow.AddDays(7);
+        await _userManager.UpdateAsync(user);
+
         return Ok(new 
         { 
             success = true, 
             data = new 
             { 
                 token = _tokenService.GenerateToken(user, roles),
-                refreshToken = _tokenService.GenerateRefreshToken(),
+                refreshToken = refreshToken,
                 userId = Convert.ToInt64(user.Id),
                 userName = user.FullName,
                 role = string.Join(",", roles),
                 expiresAt = DateTime.UtcNow.AddHours(8)
             } 
         });
+    }
+
+    [HttpPost("refresh")]
+    public async Task<IActionResult> Refresh([FromBody] RefreshRequest request)
+    {
+        var user = await _userManager.Users
+            .FirstOrDefaultAsync(u => u.RefreshToken == request.RefreshToken);
+
+        if (user == null || user.RefreshTokenExpiry == null || user.RefreshTokenExpiry < DateTime.UtcNow)
+            return Unauthorized(new { success = false, error = new { code = "INVALID_REFRESH_TOKEN", message = "Invalid or expired refresh token." } });
+
+        var roles = await _userManager.GetRolesAsync(user);
+
+        // Rotate the refresh token
+        var newRefreshToken = _tokenService.GenerateRefreshToken();
+        user.RefreshToken = newRefreshToken;
+        user.RefreshTokenExpiry = DateTime.UtcNow.AddDays(7);
+        await _userManager.UpdateAsync(user);
+
+        return Ok(new
+        {
+            success = true,
+            data = new
+            {
+                token = _tokenService.GenerateToken(user, roles),
+                refreshToken = newRefreshToken,
+                userId = Convert.ToInt64(user.Id),
+                userName = user.FullName,
+                role = string.Join(",", roles),
+                expiresAt = DateTime.UtcNow.AddHours(8)
+            }
+        });
+    }
+
+    [HttpPost("logout")]
+    [Authorize]
+    public async Task<IActionResult> Logout([FromBody] RefreshRequest request)
+    {
+        // Clear the refresh token so it can no longer be used to obtain access tokens.
+        var user = await _userManager.Users
+            .FirstOrDefaultAsync(u => u.RefreshToken == request.RefreshToken);
+        if (user != null)
+        {
+            user.RefreshToken = null;
+            user.RefreshTokenExpiry = null;
+            await _userManager.UpdateAsync(user);
+        }
+
+        return Ok(new { success = true });
     }
 
     [HttpPost("register")]
@@ -76,3 +131,4 @@ public class AuthController : ControllerBase
 
 public record LoginRequest(string Email, string Password);
 public record RegisterRequest(string FirstName, string LastName, string Email, string Password);
+public record RefreshRequest(string RefreshToken);
