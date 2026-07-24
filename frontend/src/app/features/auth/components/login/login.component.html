@@ -1,0 +1,39 @@
+
+<div class="login-container">
+  <div class="login-card">
+    <div class="brand">
+      <span class="logo">&#9670;</span>
+      <h1>ATLAS</h1>
+      <p>Logistics & Fleet Management System</p>
+    </div>
+
+    <form (ngSubmit)="login()" class="login-form">
+      <h2>Sign In</h2>
+      
+      @if (error) {
+        <div class="alert alert-error">{{ error }}</div>
+      }
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Email</mat-label>
+        <input matInput type="email" [(ngModel)]="email" name="email" required />
+        <mat-icon matPrefix>email</mat-icon>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Password</mat-label>
+        <input matInput type="password" [(ngModel)]="password" name="password" required />
+        <mat-icon matPrefix>lock</mat-icon>
+      </mat-form-field>
+
+      <button mat-raised-button color="primary" type="submit" [disabled]="loading()">
+        <mat-icon>{{ loading() ? 'hourglass_empty' : 'login' }}</mat-icon>
+        {{ loading() ? 'Signing in...' : 'Sign In' }}
+      </button>
+
+      <div class="form-footer">
+        <a routerLink="/auth/register">Create an account</a>
+      </div>
+    </form>
+  </div>
+</div>

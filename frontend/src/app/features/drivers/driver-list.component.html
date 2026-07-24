@@ -1,0 +1,34 @@
+
+<div class="page">
+  <div class="page-header">
+    <h1>Drivers</h1>
+    <a mat-raised-button color="primary" routerLink="/drivers/new"><mat-icon>add</mat-icon>Add Driver</a>
+  </div>
+
+  @if (loading) {
+    <p>Loading drivers...</p>
+  } @else if (drivers.length === 0) {
+    <p>No drivers found.</p>
+  } @else {
+    <mat-card style="padding:0!important;overflow:hidden;">
+      <table class="data-table">
+        <thead><tr><th>Employee #</th><th>Status</th><th>License Class</th><th>Safety Score</th><th>Deliveries</th><th>Actions</th></tr></thead>
+        <tbody>
+          @for (d of drivers; track d.id) {
+            <tr>
+              <td>{{ d.employeeNumber }}</td>
+              <td><span class="status-dot" [style.background]="getStatusColor(d.status)"></span>{{ d.status }}</td>
+              <td><mat-chip>{{ d.licenseClass }}</mat-chip></td>
+              <td>{{ d.safetyScore }}%</td>
+              <td>{{ d.totalDeliveriesCompleted }}</td>
+              <td>
+                <button mat-icon-button><mat-icon>edit</mat-icon></button>
+                <button mat-icon-button color="warn"><mat-icon>delete</mat-icon></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </mat-card>
+  }
+</div>

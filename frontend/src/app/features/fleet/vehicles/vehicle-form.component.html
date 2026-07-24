@@ -1,0 +1,18 @@
+
+<div class="page">
+  <div class="page-header"><h1>Add Vehicle</h1></div>
+  <mat-card style="padding:24px!important;max-width:800px;">
+    <form (ngSubmit)="save()">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <mat-form-field appearance="outline" class="full"><mat-label>License Plate</mat-label><input matInput [(ngModel)]="form.licensePlate" name="licensePlate"/></mat-form-field>
+        <mat-form-field appearance="outline" class="full"><mat-label>VIN</mat-label><input matInput [(ngModel)]="form.vin" name="vin"/></mat-form-field>
+        <mat-form-field appearance="outline" class="full"><mat-label>Make</mat-label><input matInput [(ngModel)]="form.make" name="make"/></mat-form-field>
+        <mat-form-field appearance="outline" class="full"><mat-label>Model</mat-label><input matInput [(ngModel)]="form.model" name="model"/></mat-form-field>
+        <mat-form-field appearance="outline" class="full"><mat-label>Type</mat-label><mat-select [(ngModel)]="form.type" name="type"><option value="Truck">Truck</option><option value="Van">Van</option><option value="Car">Car</option></mat-select></mat-form-field>
+        <mat-form-field appearance="outline" class="full"><mat-label>Fuel Type</mat-label><mat-select [(ngModel)]="form.fuelType" name="fuelType"><option value="Diesel">Diesel</option><option value="Gasoline">Gasoline</option><option value="Electric">Electric</option></mat-select></mat-form-field>
+      </div>
+      <button mat-raised-button color="primary" type="submit">Save Vehicle</button>
+      <button mat-button type="button" routerLink="/fleet/vehicles">Cancel</button>
+    </form>
+  </mat-card>
+</div>

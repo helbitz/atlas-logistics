@@ -1,0 +1,14 @@
+
+<div class="page">
+  <div class="page-header"><h1>Reports & Analytics</h1></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;">
+    @for (report of reports; track report.title) {
+      <mat-card class="report-card">
+        <h3>{{ report.icon }}</h3>
+        <h4>{{ report.title }}</h4>
+        <p>{{ report.description }}</p>
+        <button mat-button color="primary">Generate Report</button>
+      </mat-card>
+    }
+  </div>
+</div>

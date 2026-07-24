@@ -1,0 +1,4 @@
+
+.page { .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; h1 { font-size: 24px; color: #1f2937; } } }
+.table-card { padding: 0 !important; overflow: hidden; .toolbar { padding: 16px; border-bottom: 1px solid #e5e7eb; .search-field { width: 300px; } } }
+.data-table { width: 100%; th { background: #f9fafb; font-weight: 600; color: #374151; } td { color: #1f2937; } .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: middle; } }

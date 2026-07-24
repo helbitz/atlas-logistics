@@ -1,0 +1,15 @@
+
+<div class="page">
+  <div class="page-header"><h1>Add Driver</h1></div>
+  <mat-card style="padding:24px!important;max-width:800px;">
+    <form (ngSubmit)="save()">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <mat-form-field appearance="outline" class="full"><mat-label>First Name</mat-label><input matInput [(ngModel)]="form.firstName" name="firstName"/></mat-form-field>
+        <mat-form-field appearance="outline" class="full"><mat-label>Last Name</mat-label><input matInput [(ngModel)]="form.lastName" name="lastName"/></mat-form-field>
+        <mat-form-field appearance="outline" class="full"><mat-label>License Number</mat-label><input matInput [(ngModel)]="form.licenseNumber" name="licenseNumber"/></mat-form-field>
+      </div>
+      <button mat-raised-button color="primary" type="submit">Save Driver</button>
+      <button mat-button type="button" routerLink="/drivers">Cancel</button>
+    </form>
+  </mat-card>
+</div>

@@ -1,0 +1,72 @@
+
+<div class="dashboard">
+  <div class="page-header">
+    <h1>Dashboard</h1>
+    <p class="subtitle">Welcome back! Here's your fleet overview.</p>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    @for (card of kpiCards; track card.title) {
+      <mat-card class="kpi-card" [style.--accent]="card.color">
+        <div class="kpi-icon" [style.--accent]="card.color">
+          <mat-icon>{{ card.icon }}</mat-icon>
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-value">{{ stats()[card.key] }}</span>
+          <span class="kpi-title">{{ card.title }}</span>
+        </div>
+      </mat-card>
+    }
+  </div>
+
+  <!-- Charts Row -->
+  <div class="charts-row">
+    <mat-card class="chart-card">
+      <mat-card-header>
+        <mat-card-title>Delivery Trends</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="chart-placeholder">
+          <mat-icon>show_chart</mat-icon>
+          <p>Delivery volume over the last 30 days</p>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="chart-card">
+      <mat-card-header>
+        <mat-card-title>Fleet Status Distribution</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="chart-placeholder">
+          <mat-icon>pie_chart</mat-icon>
+          <p>Vehicles by status breakdown</p>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- Recent Activity -->
+  <mat-card class="activity-card">
+    <mat-card-header>
+      <mat-card-title>Recent Activity</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <table class="activity-table">
+        <thead>
+          <tr><th>Event</th><th>Vehicle</th><th>Driver</th><th>Status</th><th>Time</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let _ of [1,2,3,4,5]">
+            <td>Delivery completed</td>
+            <td>TRK-00{{_}}</td>
+            <td>Driver {{_}}</td>
+            <td><span class="status-badge success">Completed</span></td>
+            <td>{{_}}h ago</td>
+          </tr>
+        </tbody>
+      </table>
+    </mat-card-content>
+  </mat-card>
+</div>

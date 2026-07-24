@@ -1,0 +1,22 @@
+
+<div class="page">
+  <div class="page-header">
+    <h1>Delivery Details</h1>
+    <button mat-button routerLink="/dispatch/deliveries"><mat-icon>arrow_back</mat-icon>Back to Deliveries</button>
+  </div>
+
+  <mat-card style="padding:24px!important;">
+    <div style="display:flex;justify-content:space-between;margin-bottom:24px;">
+      <div><h2>DLV-20250101-12345</h2><p>Status: In Transit | Priority: Urgent</p></div>
+    </div>
+
+    <h3>Delivery Stops</h3>
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Address</th><th>Packages</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>123 Main St, New York, NY 10001</td><td>5</td><td><span class="status-dot" style="background:#22c55e"></span>Delivered</td></tr>
+        <tr><td>2</td><td>456 Oak Ave, Brooklyn, NY 11201</td><td>7</td><td><span class="status-dot" style="background:#3b82f6"></span>In Transit</td></tr>
+      </tbody>
+    </table>
+  </mat-card>
+</div>

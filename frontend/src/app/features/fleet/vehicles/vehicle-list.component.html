@@ -1,0 +1,68 @@
+
+<div class="page">
+  <div class="page-header">
+    <h1>Fleet Vehicles</h1>
+    <a mat-raised-button color="primary" routerLink="/fleet/vehicles/new">
+      <mat-icon>add</mat-icon>Add Vehicle
+    </a>
+  </div>
+
+  <mat-card class="table-card">
+    <div class="toolbar">
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-label>Search vehicles...</mat-label>
+        <input matInput [(ngModel)]="searchQuery" (keyup.enter)="loadVehicles()" />
+        <button mat-icon-button matSuffix (click)="loadVehicles()"><mat-icon>search</mat-icon></button>
+      </mat-form-field>
+    </div>
+
+    <table mat-table [dataSource]="vehicles" class="data-table">
+      <ng-container matColumnDef="licensePlate">
+        <th mat-header-cell *matHeaderCellDef>Plate</th>
+        <td mat-cell *matCellDef="let v">{{ v.licensePlate }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="make">
+        <th mat-header-cell *matHeaderCellDef>Make / Model</th>
+        <td mat-cell *matCellDef="let v">{{ v.make }} {{ v.model }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="year">
+        <th mat-header-cell *matHeaderCellDef>Year</th>
+        <td mat-cell *matCellDef="let v">{{ v.year }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="type">
+        <th mat-header-cell *matHeaderCellDef>Type</th>
+        <td mat-cell *matCellDef="let v"><mat-chip>{{ v.type }}</mat-chip></td>
+      </ng-container>
+
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let v">
+          <span class="status-dot" [style.background]="getStatusColor(v.status)"></span>
+          {{ v.status }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="lastPosition">
+        <th mat-header-cell *matHeaderCellDef>Last Position</th>
+        <td mat-cell *matCellDef="let v">
+          @if (v.currentLatitude) { {{ v.currentLatitude.toFixed(4)}}, {{ v.currentLongitude.toFixed(4)}} }
+          @else { -- }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Actions</th>
+        <td mat-cell *matCellDef="let v">
+          <button mat-icon-button [routerLink]="['/fleet/vehicles', v.id, 'edit']"><mat-icon>edit</mat-icon></button>
+          <button mat-icon-button color="warn" (click)="deleteVehicle(v.id)"><mat-icon>delete</mat-icon></button>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+    </table>
+  </mat-card>
+</div>

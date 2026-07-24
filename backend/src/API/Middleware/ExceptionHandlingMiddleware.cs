@@ -1,0 +1,49 @@
+using System.Net;
+using System.Text.Json;
+
+namespace Atlas.API.Middleware;
+
+public class ExceptionHandlingMiddleware : IMiddleware
+{
+    private readonly ILogger<ExceptionHandlingMiddleware> _logger;
+
+    public ExceptionHandlingMiddleware(ILogger<ExceptionHandlingMiddleware> logger) => _logger = logger;
+
+    public async Task InvokeAsync(HttpContext context, RequestDelegate next)
+    {
+        try
+        {
+            await next(context);
+        }
+        catch (Atlas.Domain.Exceptions.NotFoundException ex)
+        {
+            _logger.LogWarning(ex, "Not found: {Message}", ex.Message);
+            context.Response.StatusCode = (int)HttpStatusCode.NotFound;
+            await WriteErrorAsync(context, "NOT_FOUND", ex.Message);
+        }
+        catch (Atlas.Domain.Exceptions.DomainException ex)
+        {
+            _logger.LogError(ex, "Domain error: {Code} - {Message}", ex.Code, ex.Message);
+            context.Response.StatusCode = (int)HttpStatusCode.BadRequest;
+            await WriteErrorAsync(context, ex.Code, ex.Message, ex.Errors);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unhandled exception: {Message}", ex.Message);
+            context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
+            await WriteErrorAsync(context, "INTERNAL_ERROR", "An unexpected error occurred.");
+        }
+    }
+
+    private static async Task WriteErrorAsync(HttpContext context, string code, string message, Dictionary<string, string[]>? errors = null)
+    {
+        context.Response.ContentType = "application/json";
+        var response = new
+        {
+            success = false,
+            error = new { code, message },
+            validationErrors = errors
+        };
+        await context.Response.WriteAsync(JsonSerializer.Serialize(response));
+    }
+}

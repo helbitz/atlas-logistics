@@ -1,0 +1,29 @@
+
+<div class="page">
+  <div class="page-header">
+    <h1>Live Fleet Tracking</h1>
+    <button mat-raised-button color="primary"><mat-icon>refresh</mat-icon>Refresh Positions</button>
+  </div>
+
+  <div class="tracking-layout">
+    <!-- Vehicle list sidebar -->
+    <mat-card class="vehicle-sidebar">
+      <h3>Fleet Vehicles ({{ vehicles.length }})</h3>
+      @for (v of vehicles; track v.id) {
+        <div class="vehicle-item" [class.active]="v.status === 'Active'">
+          <span class="status-dot" [style.background]="v.status === 'Active' ? '#22c55e' : '#f59e0b'"></span>
+          <div class="vehicle-info">
+            <strong>{{ v.licensePlate }}</strong>
+            <span>{{ v.speed }} km/h</span>
+          </div>
+          <mat-chip [color]="v.status === 'Active' ? 'primary' : 'warn'" aria-label="{{ v.status }}">{{ v.status }}</mat-chip>
+        </div>
+      }
+    </mat-card>
+
+    <!-- Map -->
+    <mat-card class="map-container">
+      <div id="tracking-map" class="map"></div>
+    </mat-card>
+  </div>
+</div>
