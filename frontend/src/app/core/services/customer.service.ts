@@ -27,18 +27,20 @@ export class CustomerService {
   getCustomers(page = 1, pageSize = 20, searchTerm?: string): Observable<CustomerListDto> {
     let params = new HttpParams().set('pageNumber', String(page)).set('pageSize', String(pageSize));
     if (searchTerm) params = params.set('searchTerm', searchTerm);
-    return this.http.get<{ data: CustomerListDto }>('/api/customers', { params }).pipe(
+    return this.http.get<{ success: boolean; data: CustomerListDto }>('/api/customers', { params }).pipe(
       map(res => res.data)
     );
   }
 
   getCustomer(id: number): Observable<CustomerDto> {
-    return this.http.get<{ data: CustomerDto }>(`/api/customers/${id}`).pipe(
+    return this.http.get<{ success: boolean; data: CustomerDto }>(`/api/customers/${id}`).pipe(
       map(res => res.data)
     );
   }
 
   createCustomer(customer: Partial<CustomerDto>): Observable<{ customerId: number }> {
-    return this.http.post<{ customerId: number }>('/api/customers', customer);
+    return this.http.post<{ success: boolean; data: { customerId: number } }>('/api/customers', customer).pipe(
+      map(res => res.data)
+    );
   }
 }

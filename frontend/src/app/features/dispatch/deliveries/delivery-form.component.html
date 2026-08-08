@@ -1,13 +1,32 @@
-
 <div class="page">
   <div class="page-header"><h1>Create Delivery</h1></div>
   <mat-card style="padding:24px!important;max-width:800px;">
     <form (ngSubmit)="save()">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
-        <mat-form-field appearance="outline" class="full"><mat-label>Customer</mat-label><input matInput [(ngModel)]="form.customerId" name="customerId"/></mat-form-field>
-        <mat-form-field appearance="outline" class="full"><mat-label>Priority</mat-label><mat-select [(ngModel)]="form.priority" name="priority"><option [value]="0">Normal</option><option [value]="1">Urgent</option><option [value]="2">Critical</option></mat-select></mat-form-field>
-        <mat-form-field appearance="outline" class="full"><mat-label>Pickup Date</mat-label><input matInput type="datetime-local" [(ngModel)]="form.scheduledPickupDate" name="scheduledPickupDate"/></mat-form-field>
-        <mat-form-field appearance="outline" class="full"><mat-label>Delivery Date</mat-label><input matInput type="datetime-local" [(ngModel)]="form.scheduledDeliveryDate" name="scheduledDeliveryDate"/></mat-form-field>
+        <mat-form-field appearance="outline" class="full">
+          <mat-label>Customer</mat-label>
+          <mat-select [(ngModel)]="form.customerId" name="customerId">
+            @for (c of customers; track c.id) {
+              <mat-option [value]="c.id">{{ c.companyName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full">
+          <mat-label>Priority</mat-label>
+          <mat-select [(ngModel)]="form.priority" name="priority">
+            <option [value]="0">Normal</option>
+            <option [value]="1">Urgent</option>
+            <option [value]="2">Critical</option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full">
+          <mat-label>Pickup Date</mat-label>
+          <input matInput type="datetime-local" [(ngModel)]="form.scheduledPickupDate" name="scheduledPickupDate"/>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full">
+          <mat-label>Delivery Date</mat-label>
+          <input matInput type="datetime-local" [(ngModel)]="form.scheduledDeliveryDate" name="scheduledDeliveryDate"/>
+        </mat-form-field>
       </div>
       <button mat-raised-button color="primary" type="submit">Create Delivery</button>
       <button mat-button type="button" routerLink="/dispatch/deliveries">Cancel</button>

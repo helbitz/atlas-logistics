@@ -1,7 +1,7 @@
 
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import type { Vehicle, PagedResult } from '../models';
 
 @Injectable({ providedIn: 'root' })
@@ -11,15 +11,21 @@ export class VehicleService {
   getVehicles(page = 1, pageSize = 20, search?: string): Observable<PagedResult<Vehicle>> {
     let params = new HttpParams().set('pageNumber', String(page)).set('pageSize', String(pageSize));
     if (search) params = params.set('search', search);
-    return this.http.get<PagedResult<Vehicle>>('/api/vehicles', { params });
+    return this.http.get<{ success: boolean; data: PagedResult<Vehicle> }>('/api/vehicles', { params }).pipe(
+      map(res => res.data)
+    );
   }
 
   getVehicle(id: number): Observable<Vehicle> {
-    return this.http.get<Vehicle>(`/api/vehicles/${id}`);
+    return this.http.get<{ success: boolean; data: Vehicle }>(`/api/vehicles/${id}`).pipe(
+      map(res => res.data)
+    );
   }
 
   createVehicle(vehicle: Partial<Vehicle>): Observable<{ vehicleId: number }> {
-    return this.http.post<{ vehicleId: number }>('/api/vehicles', vehicle);
+    return this.http.post<{ success: boolean; data: { vehicleId: number } }>('/api/vehicles', vehicle).pipe(
+      map(res => res.data)
+    );
   }
 
   updateVehicle(id: number, vehicle: Partial<Vehicle>): Observable<any> {

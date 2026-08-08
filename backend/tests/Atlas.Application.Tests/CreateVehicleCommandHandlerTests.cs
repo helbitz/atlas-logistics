@@ -1,14 +1,19 @@
 using Microsoft.EntityFrameworkCore;
-using Xunit;
 using Atlas.Application.Features.Vehicles.Commands.CreateVehicle;
 using Atlas.Application.Tests;
+using Xunit;
 
 public class CreateVehicleCommandHandlerTests
 {
     private static TestDbContext NewContext()
-        => new(new DbContextOptionsBuilder<TestDbContext>()
-            .UseInMemoryDatabase(databaseName: System.Guid.NewGuid().ToString())
-            .Options);
+    {
+        var options = new DbContextOptionsBuilder<TestDbContext>()
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .Options;
+        var ctx = new TestDbContext(options);
+        ctx.Database.EnsureCreated();
+        return ctx;
+    }
 
     [Fact]
     public async Task Handle_persists_vehicle_and_returns_its_id()
@@ -29,7 +34,7 @@ public class CreateVehicleCommandHandlerTests
         );
 
         // Act
-        var newId = await handler.Handle(command, System.Threading.CancellationToken.None);
+        var newId = await handler.Handle(command, CancellationToken.None);
 
         // Assert
         Assert.True(newId > 0);
@@ -58,8 +63,7 @@ public class CreateVehicleCommandHandlerTests
             OrganizationId: 42
         );
 
-        var newId = await handler.Handle(command, System.Threading.CancellationToken.None);
-
+        var newId = await handler.Handle(command, CancellationToken.None);
         var saved = await context.Vehicles.FindAsync(newId);
         Assert.NotNull(saved);
         Assert.Equal(42, saved!.OrganizationId);

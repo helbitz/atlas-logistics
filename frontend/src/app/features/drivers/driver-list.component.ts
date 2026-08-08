@@ -1,5 +1,5 @@
 
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -15,21 +15,23 @@ import { DriverService, DriverDto } from '../../core/services/driver.service';
   imports: [CommonModule, FormsModule, RouterLink, MatButtonModule, MatCardModule, MatTableModule, MatIconModule, MatChipsModule],
   templateUrl: './driver-list.component.html',
 })
-export class DriverListComponent implements OnInit {
+export class DriverListComponent {
   displayedColumns = ['employeeNumber','status','licenseClass','safetyScore','deliveries','actions'];
-  
-  drivers: DriverDto[] = [];
-  loading = true;
 
-  constructor(private driverService: DriverService) {}
+  drivers = signal<DriverDto[]>([]);
+  loading = signal(true);
+
+  private driverService = inject(DriverService);
 
   ngOnInit(): void {
     this.driverService.getDrivers().subscribe({
       next: (data) => {
-        this.drivers = data.items;
-        this.loading = false;
+        this.drivers.set(data.items);
+        this.loading.set(false);
       },
-      error: () => { this.loading = false; }
+      error: () => {
+        this.loading.set(false);
+      }
     });
   }
 

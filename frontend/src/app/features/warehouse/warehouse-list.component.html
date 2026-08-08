@@ -1,14 +1,13 @@
-
 <div class="page">
-  <div class="page-header"><h1>Warehouses</h1><button mat-raised-button color="primary">Add Warehouse</button></div>
-  
-  @if (loading) {
+  <div class="page-header"><h1>Warehouses</h1><button mat-raised-button color="primary" routerLink="/warehouse">Add Warehouse</button></div>
+
+  @if (loading()) {
     <p>Loading warehouses...</p>
-  } @else if (warehouses.length === 0) {
+  } @else if (warehouses().length === 0) {
     <p>No warehouses found.</p>
   } @else {
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;">
-      @for (w of warehouses; track w.id) {
+      @for (w of warehouses(); track w.id) {
         <mat-card class="warehouse-card">
           <h3>{{ w.name }}</h3>
           <p><strong>{{ w.code }}</strong></p>

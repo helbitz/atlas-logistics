@@ -5,16 +5,16 @@
     <a mat-raised-button color="primary" routerLink="/drivers/new"><mat-icon>add</mat-icon>Add Driver</a>
   </div>
 
-  @if (loading) {
+  @if (loading()) {
     <p>Loading drivers...</p>
-  } @else if (drivers.length === 0) {
+  } @else if (drivers().length === 0) {
     <p>No drivers found.</p>
   } @else {
     <mat-card style="padding:0!important;overflow:hidden;">
       <table class="data-table">
         <thead><tr><th>Employee #</th><th>Status</th><th>License Class</th><th>Safety Score</th><th>Deliveries</th><th>Actions</th></tr></thead>
         <tbody>
-          @for (d of drivers; track d.id) {
+          @for (d of drivers(); track d.id) {
             <tr>
               <td>{{ d.employeeNumber }}</td>
               <td><span class="status-dot" [style.background]="getStatusColor(d.status)"></span>{{ d.status }}</td>

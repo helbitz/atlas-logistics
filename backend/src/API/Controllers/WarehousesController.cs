@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Atlas.Application.Features.Warehouses.Commands.CreateWarehouse;
 using Atlas.Application.Features.Warehouses.Queries.GetWarehouses;
 using Atlas.Application.Features.Warehouses.Queries.GetWarehouseById;
+using Atlas.Application.Features.Warehouses.Queries.GetWarehouseInventory;
 
 namespace Atlas.API.Controllers;
 
@@ -23,6 +24,13 @@ public class WarehousesController(ISender mediator) : ControllerBase
     {
         var warehouse = await mediator.Send(new GetWarehouseByIdQuery(id));
         return Ok(new { success = true, data = warehouse });
+    }
+
+    [HttpGet("{id}/inventory")]
+    public async Task<IActionResult> GetWarehouseInventory(long id)
+    {
+        var view = await mediator.Send(new GetWarehouseInventoryViewQuery(id));
+        return Ok(new { success = true, data = view });
     }
 
     [HttpPost]

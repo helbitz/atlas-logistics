@@ -13,7 +13,6 @@
     </div>
 
     <nav class="sidebar-nav">
-      <!-- Direct links -->
       @for (item of menuItems; track $index) {
         @if (item.path) {
           <a mat-list-item routerLink="{{ item.path }}" routerLinkActive="active-link" [routerLinkActiveOptions]="{exact: true}">
@@ -21,7 +20,7 @@
             <span matListItemTitle *ngIf="isSidebarOpen()">{{ item.label }}</span>
           </a>
         }
-        
+
         @if (item.separator) {
           <div class="nav-separator" *ngIf="isSidebarOpen()"></div>
         }
@@ -40,7 +39,7 @@
 
     <div class="sidebar-footer" *ngIf="isSidebarOpen()">
       <div class="user-info">
-        <div class="avatar">{{ authService.user()?.fullName?.charAt(0) || 'A' }}</div>
+        <div class="avatar">{{ (authService.user()?.fullName || 'A').charAt(0) }}</div>
         <div class="user-details">
           <div class="user-name">{{ authService.user()?.fullName || 'Admin' }}</div>
           <div class="user-role">{{ (authService.user()?.roles || ['PlatformOwner'])[0] }}</div>
@@ -60,9 +59,27 @@
       <span class="toolbar-spacer"></span>
 
       <!-- Notifications -->
-      <button mat-icon-button>
-        <mat-icon matBadge="3" matBadgeColor="warn">notifications</mat-icon>
+      <button mat-icon-button [matMenuTriggerFor]="notifMenu">
+        <mat-icon>notifications</mat-icon>
+        @if (notifications.items().length) {
+          <span class="notif-badge">{{ notifications.items().length }}</span>
+        }
       </button>
+      <mat-menu #notifMenu="matMenu" class="notif-menu">
+        @if (!notifications.items().length) {
+          <div class="notif-empty">No notifications.</div>
+        } @else {
+          @for (n of notifications.items(); track n.id) {
+            <button mat-menu-item (click)="notifications.dismiss(n.id)">
+              <span class="notif-dot" [class.notif-success]="n.type==='success'" [class.notif-error]="n.type==='error'"></span>
+              <div>
+                <div class="notif-title">{{ n.message }}</div>
+                @if (n.detail) { <div class="notif-detail">{{ n.detail }}</div> }
+              </div>
+            </button>
+          }
+        }
+      </mat-menu>
 
       <!-- Search (placeholder) -->
       <div class="search-bar">

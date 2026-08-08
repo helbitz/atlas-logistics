@@ -1,23 +1,22 @@
-
 <div class="page">
-  <div class="page-header"><h1>Customers</h1><button mat-raised-button color="primary">Add Customer</button></div>
-  
-  @if (loading) {
+  <div class="page-header"><h1>Customers</h1><a mat-raised-button color="primary" routerLink="/customers/new"><mat-icon>add</mat-icon>Add Customer</a></div>
+
+  @if (loading()) {
     <p>Loading customers...</p>
-  } @else if (customers.length === 0) {
+  } @else if (customers().length === 0) {
     <p>No customers found.</p>
   } @else {
     <mat-card style="padding:0!important;overflow:hidden;">
       <table class="data-table">
         <thead><tr><th>Company</th><th>Contact</th><th>Email</th><th>Phone</th><th>Credit Limit</th><th>Status</th></tr></thead>
         <tbody>
-          @for (c of customers; track c.id) {
+          @for (c of customers(); track c.id) {
             <tr>
               <td>{{ c.companyName }}</td>
               <td>{{ c.contactPerson || '—' }}</td>
               <td>{{ c.email }}</td>
               <td>{{ c.phone }}</td>
-              <td>${{ c.creditLimit.toFixed(2) }}</td>
+              <td>${{ c.creditLimit }}</td>
               <td><span class="status-dot" [style.background]="c.isActive ? '#22c55e' : '#9ca3af'"></span>{{ c.isActive ? 'Active' : 'Inactive' }}</td>
             </tr>
           }

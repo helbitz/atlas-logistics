@@ -21,7 +21,7 @@
     <table class="data-table">
       <thead><tr><th>Tracking #</th><th>Status</th><th>Scheduled Pickup</th><th>Priority</th><th>Packages</th><th>Actions</th></tr></thead>
       <tbody>
-        @for (d of deliveries; track d.id) {
+        @for (d of deliveries(); track d.trackingNumber ?? d.id) {
           <tr [routerLink]="['/dispatch/deliveries', d.id]" style="cursor:pointer;">
             <td><strong>{{ d.trackingNumber }}</strong></td>
             <td><span class="status-dot" [style.background]="getStatusColor(d.status)"></span>{{ d.status }}</td>

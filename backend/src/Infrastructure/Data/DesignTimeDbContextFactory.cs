@@ -8,11 +8,21 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<Applicatio
 {
     public ApplicationDbContext CreateDbContext(string[] args)
     {
-        // Design-time (dotnet ef migrations) must target PostgreSQL to stay consistent
-        // with the committed migrations and the model snapshot.
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
+            ?? "Host=localhost;Port=5432;Database=atlas;Username=postgres;Password=postgres";
+
+        // Design-time factory supports both PostgreSQL (primary) and SQLite (local dev).
+        // When the connection string starts with "Data Source=" we use SQLite so that
+        // local dev machines without PostgreSQL can still run migrations.
         var optionsBuilder = new DbContextOptionsBuilder<ApplicationDbContext>();
-        optionsBuilder.UseNpgsql(
-            "Host=localhost;Port=5432;Database=atlas;Username=postgres;Password=postgres");
+        if (connectionString.StartsWith("Data Source=", StringComparison.OrdinalIgnoreCase))
+        {
+            optionsBuilder.UseSqlite(connectionString);
+        }
+        else
+        {
+            optionsBuilder.UseNpgsql(connectionString);
+        }
         return new ApplicationDbContext(optionsBuilder.Options);
     }
 }

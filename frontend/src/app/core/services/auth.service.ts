@@ -1,4 +1,3 @@
-
 import { Injectable, inject, signal, computed, effect } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -32,20 +31,20 @@ export class AuthService {
     }
 
     effect(() => {
-      const token = this._token();
-      if (token) localStorage.setItem('atlas_token', token);
+      const t = this._token();
+      if (t) localStorage.setItem('atlas_token', t);
       else localStorage.removeItem('atlas_token');
     });
 
     effect(() => {
-      const user = this._user();
-      if (user) localStorage.setItem('atlas_user', JSON.stringify(user));
+      const u = this._user();
+      if (u) localStorage.setItem('atlas_user', JSON.stringify(u));
       else localStorage.removeItem('atlas_user');
     });
 
     effect(() => {
-      const refreshToken = this._refreshToken();
-      if (refreshToken) localStorage.setItem('atlas_refresh_token', refreshToken);
+      const r = this._refreshToken();
+      if (r) localStorage.setItem('atlas_refresh_token', r);
       else localStorage.removeItem('atlas_refresh_token');
     });
   }
@@ -58,7 +57,6 @@ export class AuthService {
       );
       if (response.success) {
         const data = response.data;
-        // Persist immediately so the interceptor can read it during route resolution
         localStorage.setItem('atlas_token', data.token);
         this._token.set(data.token);
         if (data.refreshToken) this._refreshToken.set(data.refreshToken);
@@ -68,7 +66,9 @@ export class AuthService {
           lastName: '',
           fullName: data.userName,
           email,
-          roles: data.role.split(','),
+          roles: data.role.split(',').map(s => s.trim()).filter(Boolean),
+          phoneNumber: '',
+          profilePictureUrl: undefined,
           organizationId: 0,
         };
         localStorage.setItem('atlas_user', JSON.stringify(user));
@@ -90,6 +90,7 @@ export class AuthService {
       await firstValueFrom(
         this.http.post('/api/auth/register', { firstName, lastName, email, password })
       );
+      await this.router.navigate(['/auth/login']);
       return true;
     } catch (err) {
       console.error('Registration failed:', err);
@@ -100,13 +101,6 @@ export class AuthService {
   }
 
   logout(): void {
-    const refreshToken = this._refreshToken();
-    if (refreshToken) {
-      // Best-effort server-side invalidation of the refresh token.
-      this.http.post('/api/auth/logout', { refreshToken }).pipe(
-        catchError(() => of(null))
-      ).subscribe();
-    }
     this._token.set(null);
     this._refreshToken.set(null);
     this._user.set(null);
@@ -116,10 +110,6 @@ export class AuthService {
     this.router.navigate(['/auth/login']);
   }
 
-  /**
-   * Exchanges the stored refresh token for a new access token.
-   * Returns true on success and updates the stored token; false otherwise.
-   */
   async refresh(): Promise<boolean> {
     const refreshToken = this._refreshToken();
     if (!refreshToken) return false;

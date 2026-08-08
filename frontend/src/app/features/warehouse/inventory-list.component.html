@@ -1,5 +1,52 @@
-
 <div class="page">
-  <div class="page-header"><h1>Inventory</h1><button mat-raised-button color="primary">Add Item</button></div>
-  <mat-card style="padding:24px!important;"><p>No inventory items yet.</p></mat-card>
+  <div class="page-header">
+    <div>
+      <a mat-button color="primary" routerLink="/warehouse">&larr; Back to Warehouses</a>
+      <h1>
+        @if (warehouse()) {
+          Inventory &mdash; {{ warehouse()!.name }} ({{ warehouse()!.code }})
+        } @else {
+          Inventory
+        }
+      </h1>
+      @if (warehouse()) {
+        <p class="subtitle">{{ warehouse()!.city }}, {{ warehouse()!.stateProvince }}</p>
+      }
+    </div>
+  </div>
+
+  <mat-card style="padding:0!important;overflow:hidden;">
+    @if (loading()) {
+      <div style="padding:24px;">Loading inventory...</div>
+    } @else if (items().length === 0) {
+      <div style="padding:24px;">No inventory items for this warehouse yet.</div>
+    } @else {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>Name</th>
+            <th>Category</th>
+            <th>Qty On Hand</th>
+            <th>Unit</th>
+            <th>Weight (kg)</th>
+            <th>Reorder Level</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items(); track item.id) {
+            <tr>
+              <td>{{ item.sku }}</td>
+              <td>{{ item.name }}</td>
+              <td>{{ item.category }}</td>
+              <td>{{ item.quantityOnHand }}</td>
+              <td>{{ item.unitOfMeasure }}</td>
+              <td>{{ item.weightKg }}</td>
+              <td>{{ item.reorderLevel }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </mat-card>
 </div>

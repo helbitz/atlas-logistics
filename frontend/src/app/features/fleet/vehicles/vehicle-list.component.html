@@ -16,7 +16,7 @@
       </mat-form-field>
     </div>
 
-    <table mat-table [dataSource]="vehicles" class="data-table">
+    <table mat-table [dataSource]="vehicles()" class="data-table">
       <ng-container matColumnDef="licensePlate">
         <th mat-header-cell *matHeaderCellDef>Plate</th>
         <td mat-cell *matCellDef="let v">{{ v.licensePlate }}</td>

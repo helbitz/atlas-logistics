@@ -160,7 +160,7 @@ export class TrackingMapComponent implements OnInit, OnDestroy {
 
         try {
           await firstValueFrom(
-            this.api.post('/telemetry/ingest', {
+            this.api.post('/Telemetry/ingest', {
               vehicleId: v.id,
               latitude: lat,
               longitude: lng,

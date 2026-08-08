@@ -1,5 +1,5 @@
 
-import { Component } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -22,19 +22,27 @@ import type { Vehicle } from '../../../core/models';
   styleUrl: './vehicle-list.component.scss',
 })
 export class VehicleListComponent {
-  vehicles: Vehicle[] = [];
+  vehicles = signal<Vehicle[]>([]);
   displayedColumns = ['licensePlate','make','year','type','status','lastPosition','actions'];
   searchQuery = '';
+  loading = signal(false);
 
-  constructor(private vehicleService: VehicleService) {}
+  private vehicleService = inject(VehicleService);
 
   ngOnInit(): void {
     this.loadVehicles();
   }
 
   loadVehicles(): void {
-    this.vehicleService.getVehicles(1, 50, this.searchQuery).subscribe(r => {
-      this.vehicles = r.items;
+    this.loading.set(true);
+    this.vehicleService.getVehicles(1, 50, this.searchQuery).subscribe({
+      next: r => {
+        this.vehicles.set(r.items);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loading.set(false);
+      }
     });
   }
 
@@ -45,7 +53,14 @@ export class VehicleListComponent {
 
   deleteVehicle(id: number): void {
     if (confirm('Are you sure you want to remove this vehicle?')) {
-      this.vehicleService.deleteVehicle(id).subscribe(() => this.loadVehicles());
+      this.vehicleService.deleteVehicle(id).subscribe({
+        next: () => {
+          this.loadVehicles();
+        },
+        error: () => {
+          this.loadVehicles();
+        }
+      });
     }
   }
 }

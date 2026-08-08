@@ -1,25 +1,27 @@
-
 <div class="page">
-  <div class="page-header"><h1>Work Orders</h1><button mat-raised-button color="primary"><mat-icon>add</mat-icon>New Work Order</button></div>
-  
-  @if (loading) {
+  <div class="page-header">
+    <h1>Work Orders</h1>
+    <button mat-raised-button color="primary" (click)="createDemo()"><mat-icon>add</mat-icon>New Work Order</button>
+  </div>
+
+  @if (loading()) {
     <p>Loading work orders...</p>
-  } @else if (workOrders.length === 0) {
+  } @else if (!(items().length)) {
     <p>No work orders found.</p>
   } @else {
     <mat-card style="padding:0!important;overflow:hidden;">
       <table class="data-table">
         <thead><tr><th>#</th><th>Vehicle</th><th>Type</th><th>Status</th><th>Priority</th><th>Scheduled</th><th>Est. Cost</th></tr></thead>
         <tbody>
-          @for (wo of workOrders; track wo.id) {
+          @for (wo of items(); track wo.number) {
             <tr>
-              <td>{{ wo.workOrderNumber }}</td>
-              <td>VH-{{ wo.vehicleId.toString().padStart(3,'0') }}</td>
+              <td><strong>{{ wo.number }}</strong></td>
+              <td>#{{ wo.vehicleId }}</td>
               <td>{{ wo.maintenanceType }}</td>
               <td><span class="status-dot" [style.background]="getStatusColor(wo.status)"></span>{{ wo.status }}</td>
-              <td><mat-chip [color]="wo.priority === 2 ? 'warn' : undefined">{{ ['Low','Medium','High','Urgent'][wo.priority] || 'N/A' }}</mat-chip></td>
+              <td>{{ wo.priority }}</td>
               <td>{{ wo.scheduledDate | date:'MMM dd, yyyy' }}</td>
-              <td>${{ wo.estimatedCost.toFixed(2) }}</td>
+              <td>${{ wo.estimatedCost }}</td>
             </tr>
           }
         </tbody>

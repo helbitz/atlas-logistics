@@ -21,16 +21,29 @@ export class TrackingService {
     try {
       await connection.start();
       this._connection.set(connection);
+
+      connection.onreconnected(async () => {
+        await connection.invoke('SubscribeToFleet');
+      });
+
       await connection.invoke('SubscribeToFleet');
     } catch (err) {
       console.error('SignalR connection failed:', err);
     }
   }
 
+  clearHandlers(): void {
+    const conn = this._connection();
+    if (!conn) return;
+    conn.off('FleetMapUpdate');
+    conn.off('VehiclePositionUpdate');
+  }
+
   /** Register a handler for org-scoped fleet position updates. */
   onFleetUpdate(callback: (update: { vehicleId: number; latitude: number; longitude: number }) => void): void {
     const conn = this._connection();
     if (!conn) return;
+    this.clearHandlers();
     conn.on('FleetMapUpdate', (data: any) => {
       callback({ vehicleId: data.vehicleId, latitude: data.latitude, longitude: data.longitude });
     });
@@ -39,7 +52,7 @@ export class TrackingService {
   subscribeToVehicle(vehicleId: number, callback: (telemetry: VehicleTelemetry) => void): void {
     const conn = this._connection();
     if (!conn) return;
-
+    this.clearHandlers();
     conn.on('VehiclePositionUpdate', (data: any) => {
       callback({
         vehicleId: data.vehicleId,

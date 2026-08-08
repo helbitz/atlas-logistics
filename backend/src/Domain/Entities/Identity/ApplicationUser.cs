@@ -22,7 +22,7 @@ public class ApplicationUser : IdentityUser<long>
     public DateTime? RefreshTokenExpiry { get; set; }
     
     // Navigation properties
-    public long OrganizationId { get; set; }
+    public long? OrganizationId { get; set; }
     public ApplicationOrganization? Organization { get; set; }
     public ICollection<ApplicationUserRole> UserRoles { get; set; } = new List<ApplicationUserRole>();
     public ICollection<DriverProfile> DriverProfiles { get; set; } = new List<DriverProfile>();

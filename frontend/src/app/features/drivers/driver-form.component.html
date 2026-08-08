@@ -1,14 +1,22 @@
-
 <div class="page">
-  <div class="page-header"><h1>Add Driver</h1></div>
-  <mat-card style="padding:24px!important;max-width:800px;">
+  <div class="page-header"><h1>Create Driver</h1></div>
+  <mat-card style="padding:24px!important;max-width:720px;">
     <form (ngSubmit)="save()">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
-        <mat-form-field appearance="outline" class="full"><mat-label>First Name</mat-label><input matInput [(ngModel)]="form.firstName" name="firstName"/></mat-form-field>
-        <mat-form-field appearance="outline" class="full"><mat-label>Last Name</mat-label><input matInput [(ngModel)]="form.lastName" name="lastName"/></mat-form-field>
-        <mat-form-field appearance="outline" class="full"><mat-label>License Number</mat-label><input matInput [(ngModel)]="form.licenseNumber" name="licenseNumber"/></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Employee #</mat-label><input matInput [(ngModel)]="form.employeeNumber" name="employeeNumber"/></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>License Class</mat-label><input matInput [(ngModel)]="form.licenseClass" name="licenseClass"/></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>License Number</mat-label><input matInput [(ngModel)]="form.licenseNumber" name="licenseNumber"/></mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Status</mat-label>
+          <mat-select [(ngModel)]="form.status" name="status">
+            <mat-option value="Available">Available</mat-option>
+            <mat-option value="On Duty">On Duty</mat-option>
+            <mat-option value="Off Duty">Off Duty</mat-option>
+            <mat-option value="On Break">On Break</mat-option>
+          </mat-select>
+        </mat-form-field>
       </div>
-      <button mat-raised-button color="primary" type="submit">Save Driver</button>
+      <button mat-raised-button color="primary" type="submit">Create Driver</button>
       <button mat-button type="button" routerLink="/drivers">Cancel</button>
     </form>
   </mat-card>

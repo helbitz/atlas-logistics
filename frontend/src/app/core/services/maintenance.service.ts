@@ -29,12 +29,14 @@ export class MaintenanceService {
   getWorkOrders(page = 1, pageSize = 20, searchTerm?: string): Observable<WorkOrderListDto> {
     let params = new HttpParams().set('pageNumber', String(page)).set('pageSize', String(pageSize));
     if (searchTerm) params = params.set('searchTerm', searchTerm);
-    return this.http.get<{ data: WorkOrderListDto }>('/api/maintenance', { params }).pipe(
+    return this.http.get<{ success: boolean; data: WorkOrderListDto }>('/api/maintenance', { params }).pipe(
       map(res => res.data)
     );
   }
 
   createWorkOrder(order: Partial<WorkOrderDto>): Observable<{ workOrderId: number }> {
-    return this.http.post<{ workOrderId: number }>('/api/maintenance', order);
+    return this.http.post<{ success: boolean; data: { workOrderId: number } }>('/api/maintenance', order).pipe(
+      map(res => res.data)
+    );
   }
 }

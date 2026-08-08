@@ -1,6 +1,7 @@
 
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { roleDataGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
   { path: '', redirectTo: '/auth/login', pathMatch: 'full' },
@@ -21,7 +22,7 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/layout.component').then(m => m.LayoutComponent),
     children: [
       { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent) },
-      
+          
       // Fleet management
       { path: 'fleet/vehicles', loadComponent: () => import('./features/fleet/vehicles/vehicle-list.component').then(m => m.VehicleListComponent) },
       { path: 'fleet/vehicles/new', loadComponent: () => import('./features/fleet/vehicles/vehicle-form.component').then(m => m.VehicleFormComponent) },
@@ -51,11 +52,14 @@ export const routes: Routes = [
       { path: 'customers', loadComponent: () => import('./features/customers/customer-list.component').then(m => m.CustomerListComponent) },
 
       // Reports & Analytics
-      { path: 'reports', loadComponent: () => import('./features/reports/reports.component').then(m => m.ReportsComponent) },
+      { path: 'reports', canActivate: [roleDataGuard], data: { roles: ['OrganizationOwner','PlatformOwner','FleetManager'] }, loadComponent: () => import('./features/reports/reports.component').then(m => m.ReportsComponent) },
 
       // Admin
-      { path: 'admin/settings', loadComponent: () => import('./features/admin/settings.component').then(m => m.SettingsComponent) },
-      { path: 'admin/users', loadComponent: () => import('./features/admin/user-management.component').then(m => m.UserManagementComponent) },
+      { path: 'admin/settings', canActivate: [roleDataGuard], data: { roles: ['PlatformOwner'] }, loadComponent: () => import('./features/admin/settings.component').then(m => m.SettingsComponent) },
+      { path: 'admin/users', canActivate: [roleDataGuard], data: { roles: ['PlatformOwner','OrganizationOwner'] }, loadComponent: () => import('./features/admin/user-management.component').then(m => m.UserManagementComponent) },
+      { path: 'notifications', loadComponent: () => import('./features/admin/notification-center.component').then(m => m.NotificationCenterComponent) },
+      { path: 'unauthorized', loadComponent: () => import('./features/admin/unauthorized.component').then(m => m.UnauthorizedComponent) },
+      { path: 'audit-log', loadComponent: () => import('./features/admin/audit-log.component').then(m => m.AuditLogComponent) },
 
       // Fallback within layout
       { path: '**', redirectTo: '/dashboard' },

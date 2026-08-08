@@ -3,6 +3,8 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Atlas.Application.Interfaces;
 using Atlas.Domain.Entities.Fleet;
+using Atlas.Domain.Exceptions;
+using FleetVehicleTelemetry = Atlas.Domain.Entities.Fleet.VehicleTelemetry;
 
 namespace Atlas.Application.Features.Fleet.VehicleTelemetry.Commands.IngestVehicleTelemetry;
 
@@ -53,7 +55,7 @@ public class IngestVehicleTelemetryHandler : IRequestHandler<IngestVehicleTeleme
             ?? throw new Atlas.Domain.Exceptions.NotFoundException("Vehicle", request.VehicleId);
 
         // Persist the telemetry sample
-        var telemetry = new VehicleTelemetry
+        var telemetry = new FleetVehicleTelemetry
         {
             VehicleId = vehicle.Id,
             Latitude = request.Latitude,
@@ -67,7 +69,7 @@ public class IngestVehicleTelemetryHandler : IRequestHandler<IngestVehicleTeleme
             EngineTemperatureCelsius = request.EngineTemperatureCelsius,
             IgnitionStatus = request.IgnitionStatus
         };
-        _context.TelemetryRecords.Add(telemetry);
+        _context.VehicleTelemetry.Add(telemetry);
 
         // Keep the vehicle's last-known position fresh for dashboards / map
         vehicle.CurrentLatitude = request.Latitude;

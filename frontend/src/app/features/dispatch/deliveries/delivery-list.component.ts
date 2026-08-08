@@ -1,5 +1,5 @@
 
-import { Component } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -9,6 +9,8 @@ import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatSelectModule } from '@angular/material/select';
+import { DeliveryService } from '../../../core/services/delivery.service';
+import type { Delivery } from '../../../core/models';
 
 @Component({
   selector: 'app-delivery-list',
@@ -17,12 +19,30 @@ import { MatSelectModule } from '@angular/material/select';
 })
 export class DeliveryListComponent {
   statusFilter = '';
-  
-  deliveries = [
-    { id:1, trackingNumber:'DLV-20250101-12345', status:'In Transit', scheduledPickupDate:new Date(), priority:1, totalPackages:12 },
-    { id:2, trackingNumber:'DLV-20250101-67890', status:'Pending', scheduledPickupDate:new Date(), priority:0, totalPackages:5 },
-    { id:3, trackingNumber:'DLV-20250101-11111', status:'Delivered', scheduledPickupDate:new Date(), priority:2, totalPackages:8 },
-  ];
+  deliveries = signal<Delivery[]>([]);
+  displayedColumns = ['trackingNumber','status','scheduledPickupDate','priority','totalPackages'];
+  loading = signal(false);
+
+  private deliveryService = inject(DeliveryService);
+
+  ngOnInit(): void {
+    this.loadDeliveries();
+  }
+
+  loadDeliveries(): void {
+    this.loading.set(true);
+    this.deliveryService.getDeliveries(1, 50, this.statusFilter || undefined).subscribe({
+      next: p => {
+        this.deliveries.set(p.items);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loading.set(false);
+      }
+    });
+  }
+
+  trackByTracking(d: Delivery) { return d.trackingNumber ?? d.id; }
 
   getStatusColor(status: string): string {
     const colors: Record<string,string> = {'Pending':'#f59e0b','In Transit':'#3b82f6','Delivered':'#22c55e','Failed':'#ef4444'};
@@ -31,6 +51,6 @@ export class DeliveryListComponent {
 
   getPriorityLabel(priority: number): string {
     const labels = ['Normal','Urgent','Critical'];
-    return labels[priority] || 'Normal';
+    return labels[priority] ?? 'Normal';
   }
 }

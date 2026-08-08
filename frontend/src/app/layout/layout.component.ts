@@ -1,13 +1,16 @@
 
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
+import { NotificationService } from '../core/services/notification.service';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatBadgeModule } from '@angular/material/badge';
+import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { CommonModule } from '@angular/common';
 
 @Component({
@@ -15,13 +18,14 @@ import { CommonModule } from '@angular/common';
   imports: [
     RouterOutlet, RouterLink, RouterLinkActive, CommonModule,
     MatSidenavModule, MatListModule, MatIconModule, MatButtonModule,
-    MatToolbarModule, MatBadgeModule,
+    MatToolbarModule, MatBadgeModule, MatInputModule, MatMenuModule,
   ],
   templateUrl: './layout.component.html',
   styleUrl: './layout.component.scss',
 })
 export class LayoutComponent {
-  authService = new AuthService();
+  authService = inject(AuthService);
+  notifications = inject(NotificationService);
   isSidebarOpen = signal(true);
 
   menuItems = [
