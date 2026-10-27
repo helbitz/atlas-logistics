@@ -20,6 +20,20 @@ export interface CustomerListDto {
   pageSize: number;
 }
 
+/** Mirrors the backend CreateCustomerCommand — its address members are required (non-nullable) strings. */
+export interface CreateCustomerRequest {
+  companyName: string;
+  contactPerson: string;
+  email: string;
+  phone: string;
+  streetAddress: string;
+  city: string;
+  stateProvince: string;
+  postalCode: string;
+  country: string;
+  creditLimit: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CustomerService {
   private http = inject(HttpClient);
@@ -38,9 +52,10 @@ export class CustomerService {
     );
   }
 
-  createCustomer(customer: Partial<CustomerDto>): Observable<{ customerId: number }> {
-    return this.http.post<{ success: boolean; data: { customerId: number } }>('/api/customers', customer).pipe(
-      map(res => res.data)
+  createCustomer(customer: CreateCustomerRequest): Observable<{ customerId: number }> {
+    // Create endpoints return the new id at the TOP level: { success: true, customerId: n }.
+    return this.http.post<{ success: boolean; customerId: number }>('/api/customers', customer).pipe(
+      map(res => ({ customerId: res.customerId }))
     );
   }
 }

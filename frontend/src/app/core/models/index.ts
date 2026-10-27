@@ -21,12 +21,13 @@ export interface Vehicle {
   type: string;
   status: string;
   maxWeightKg: number;
-  volumeCubicMeters: number;
-  fuelType: string;
   currentLatitude?: number;
   currentLongitude?: number;
   lastPositionUpdate?: Date;
-  createdAt: Date;
+  createdAt?: Date;
+  /** Returned by the detail endpoint only — the list DTO omits it. */
+  volumeCubicMeters?: number;
+  fuelType?: string;
 }
 
 export interface Driver {
@@ -67,7 +68,9 @@ export interface DeliveryStop {
   postalCode: string;
   latitude: number;
   longitude: number;
-  status: string;
+  packagesTotal: number;
+  contactName?: string;
+  contactPhone?: string;
 }
 
 export interface DashboardStats {
@@ -99,6 +102,7 @@ export interface AuthResponse {
   userId: number;
   userName: string;
   role: string;
+  organizationId?: number;
   expiresAt: Date;
 }
 

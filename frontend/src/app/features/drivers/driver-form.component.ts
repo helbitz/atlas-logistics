@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, Router } from '@angular/router';
@@ -6,18 +6,20 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { DriverService } from '../../core/services/driver.service';
 import { NotificationService } from '../../core/services/notification.service';
 
 @Component({
   selector: 'app-driver-form',
-  imports: [CommonModule, FormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule],
+  imports: [CommonModule, FormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
   templateUrl: './driver-form.component.html',
 })
 export class DriverFormComponent {
-  form = { employeeNumber:'', firstName:'', lastName:'', licenseNumber:'', licenseClass:'CDL-A', status:'Available' };
+  /** Mirrors CreateDriverCommand — the backend generates employeeNumber and always starts drivers Available. */
+  form = { firstName:'', lastName:'', email:'', phone:'', licenseNumber:'', licenseClass:'CDL-A', licenseIssuedDate:'', licenseExpiryDate:'', dateOfBirth:'' };
+
+  /** License expiry must be in the future (backend validator) — steer the native date picker. */
+  readonly minExpiryDate = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 
   constructor(private driverService: DriverService, private router: Router, private notifications: NotificationService) {}
 

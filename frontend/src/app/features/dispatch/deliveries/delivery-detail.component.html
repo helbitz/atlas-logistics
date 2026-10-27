@@ -14,41 +14,31 @@
         </div>
         <mat-form-field appearance="outline">
           <mat-label>Update status</mat-label>
-          <mat-select [(ngModel)]="status" (selectionChange)="saveStatus()">
-            <mat-option value="Pending">Pending</mat-option>
-            <mat-option value="In Transit">In Transit</mat-option>
-            <mat-option value="Delivered">Delivered</mat-option>
-            <mat-option value="Failed">Failed</mat-option>
+          <mat-select [ngModel]="status()" (ngModelChange)="status.set($event); saveStatus()">
+            @for (opt of statusOptions; track opt.value) {
+              <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+            }
           </mat-select>
         </mat-form-field>
       </div>
 
       <h3>Delivery Stops</h3>
       <table class="data-table">
-        <thead><tr><th>#</th><th>Address</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>#</th><th>Address</th><th>Contact</th><th>Packages</th></tr></thead>
         <tbody>
           @for (stop of delivery()!.stops; track stop.id) {
             <tr>
               <td>{{ stop.stopSequence }}</td>
-              <td>{{ stop.addressLine1 }}, {{ stop.city }}</td>
-              <td>{{ stop.status }}</td>
-              <td><button mat-icon-button (click)="removeStop(stop.id)"><mat-icon>delete</mat-icon></button></td>
+              <td>{{ stop.addressLine1 }}, {{ stop.city }} {{ stop.stateProvince }} {{ stop.postalCode }}</td>
+              <td>{{ stop.contactName || '—' }}@if (stop.contactPhone) { · {{ stop.contactPhone }} }</td>
+              <td>{{ stop.packagesTotal }}</td>
             </tr>
+          } @empty {
+            <tr><td colspan="4">No stops recorded.</td></tr>
           }
         </tbody>
       </table>
-
-      <div style="margin-top:16px;display:flex;gap:12px;align-items:center;">
-        <mat-form-field appearance="outline" style="flex:1;">
-          <mat-label>Street</mat-label>
-          <input matInput [(ngModel)]="newStop.addressLine1" name="street" placeholder="123 Main St" />
-        </mat-form-field>
-        <mat-form-field appearance="outline" style="flex:1;">
-          <mat-label>City</mat-label>
-          <input matInput [(ngModel)]="newStop.city" name="city" placeholder="New York" />
-        </mat-form-field>
-        <button mat-raised-button color="primary" (click)="addStop()">Add Stop</button>
-      </div>
+      <p class="hint">Stops are created with the delivery. Editing stops after dispatch is not supported yet.</p>
     </mat-card>
   }
 </div>

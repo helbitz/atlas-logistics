@@ -14,6 +14,7 @@ export class AuthService {
   private _token = signal<string | null>(null);
   private _refreshToken = signal<string | null>(null);
   private _loading = signal(false);
+  private refreshPromise: Promise<boolean> | null = null;
 
   readonly user = this._user.asReadonly();
   readonly token = this._token.asReadonly();
@@ -69,7 +70,7 @@ export class AuthService {
           roles: data.role.split(',').map(s => s.trim()).filter(Boolean),
           phoneNumber: '',
           profilePictureUrl: undefined,
-          organizationId: 0,
+          organizationId: data.organizationId ?? 0,
         };
         localStorage.setItem('atlas_user', JSON.stringify(user));
         this._user.set(user);
@@ -77,6 +78,7 @@ export class AuthService {
         return true;
       }
     } catch (err) {
+      // Surface why (invalid credentials, lockout, network) instead of a silent false.
       console.error('Login failed:', err);
     } finally {
       this._loading.set(false);
@@ -101,16 +103,40 @@ export class AuthService {
   }
 
   logout(): void {
+    // Revoke the server-side refresh token before forgetting it; otherwise a stolen
+    // token keeps working for its full 7-day lifetime after "sign out".
+    const refreshToken = this._refreshToken();
+    if (refreshToken) {
+      this.http.post('/api/auth/logout', { refreshToken }).subscribe({ error: () => {} });
+    }
+    this.clearSession();
+    void this.router.navigate(['/auth/login']);
+  }
+
+  /** Clears local state only — used when the session is already dead server-side. */
+  clearSession(): void {
     this._token.set(null);
     this._refreshToken.set(null);
     this._user.set(null);
     localStorage.removeItem('atlas_token');
     localStorage.removeItem('atlas_user');
     localStorage.removeItem('atlas_refresh_token');
-    this.router.navigate(['/auth/login']);
   }
 
-  async refresh(): Promise<boolean> {
+  /**
+   * Single-flight refresh. The backend rotates the refresh token on every success, so
+   * N concurrent 401s each calling refresh() invalidates each other and logs the user out.
+   * Concurrent callers share one promise and all observe its result.
+   */
+  refresh(): Promise<boolean> {
+    this.refreshPromise ??= this.performRefresh()
+      .catch(() => false)
+      .finally(() => { this.refreshPromise = null; });
+
+    return this.refreshPromise;
+  }
+
+  private async performRefresh(): Promise<boolean> {
     const refreshToken = this._refreshToken();
     if (!refreshToken) return false;
     try {
@@ -134,5 +160,10 @@ export class AuthService {
     const user = this._user();
     if (!user) return false;
     return roles.some(r => user.roles.includes(r));
+  }
+
+  /** True when a refresh token is held — the interceptor uses this to avoid a doomed refresh. */
+  hasRefreshToken(): boolean {
+    return !!this._refreshToken();
   }
 }

@@ -42,10 +42,15 @@ export class DeliveryListComponent {
     });
   }
 
+  onStatusFilterChange(value: string): void {
+    this.statusFilter = value;
+    this.loadDeliveries();
+  }
+
   trackByTracking(d: Delivery) { return d.trackingNumber ?? d.id; }
 
   getStatusColor(status: string): string {
-    const colors: Record<string,string> = {'Pending':'#f59e0b','In Transit':'#3b82f6','Delivered':'#22c55e','Failed':'#ef4444'};
+    const colors: Record<string,string> = {'Pending':'#f59e0b','Scheduled':'#8b5cf6','InTransit':'#3b82f6','ArrivedAtStop':'#06b6d4','Delivered':'#22c55e','Failed':'#ef4444','Cancelled':'#6b7280','Returned':'#f97316'};
     return colors[status] || '#6b7280';
   }
 

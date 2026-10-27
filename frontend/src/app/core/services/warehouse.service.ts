@@ -21,6 +21,20 @@ export interface WarehouseListDto {
   pageSize: number;
 }
 
+/** Mirrors the backend CreateWarehouseCommand (there is no isActive member — new warehouses start active). */
+export interface CreateWarehouseRequest {
+  name: string;
+  code: string;
+  streetAddress: string;
+  city: string;
+  stateProvince: string;
+  postalCode: string;
+  latitude: number;
+  longitude: number;
+  totalSquareMeters: number;
+  dockCount: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class WarehouseService {
   private http = inject(HttpClient);
@@ -45,9 +59,10 @@ export class WarehouseService {
     );
   }
 
-  createWarehouse(warehouse: Partial<WarehouseDto>): Observable<{ warehouseId: number }> {
-    return this.http.post<{ success: boolean; data: { warehouseId: number } }>('/api/warehouses', warehouse).pipe(
-      map(res => res.data)
+  createWarehouse(warehouse: CreateWarehouseRequest): Observable<{ warehouseId: number }> {
+    // Create endpoints return the new id at the TOP level: { success: true, warehouseId: n }.
+    return this.http.post<{ success: boolean; warehouseId: number }>('/api/warehouses', warehouse).pipe(
+      map(res => ({ warehouseId: res.warehouseId }))
     );
   }
 }

@@ -1,5 +1,26 @@
 <div class="page">
-  <div class="page-header"><h1>Warehouses</h1><button mat-raised-button color="primary" routerLink="/warehouse">Add Warehouse</button></div>
+  <div class="page-header"><h1>Warehouses</h1><button mat-raised-button color="primary" (click)="showCreate = !showCreate"><mat-icon>add</mat-icon>Add Warehouse</button></div>
+
+  @if (showCreate) {
+    <mat-card style="padding:24px!important;margin-bottom:16px;">
+      <form #f="ngForm" (ngSubmit)="save()">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;">
+          <mat-form-field appearance="outline"><mat-label>Name</mat-label><input matInput [(ngModel)]="form.name" name="name" required maxlength="100"/><mat-error>Name is required.</mat-error></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Code</mat-label><input matInput [(ngModel)]="form.code" name="code" required maxlength="20"/><mat-error>Code is required.</mat-error></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Street Address</mat-label><input matInput [(ngModel)]="form.streetAddress" name="streetAddress"/></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>City</mat-label><input matInput [(ngModel)]="form.city" name="city"/></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>State / Province</mat-label><input matInput [(ngModel)]="form.stateProvince" name="stateProvince"/></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Postal Code</mat-label><input matInput [(ngModel)]="form.postalCode" name="postalCode"/></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Latitude</mat-label><input matInput type="number" [ngModel]="form.latitude" (ngModelChange)="form.latitude = +$event" name="latitude" step="any"/></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Longitude</mat-label><input matInput type="number" [ngModel]="form.longitude" (ngModelChange)="form.longitude = +$event" name="longitude" step="any"/></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Total m²</mat-label><input matInput type="number" [ngModel]="form.totalSquareMeters" (ngModelChange)="form.totalSquareMeters = +$event" name="totalSquareMeters" min="1" required/><mat-error>Total area must be greater than 0.</mat-error></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Dock Count</mat-label><input matInput type="number" [ngModel]="form.dockCount" (ngModelChange)="form.dockCount = +$event" name="dockCount" min="1" required/><mat-error>At least one dock is required.</mat-error></mat-form-field>
+        </div>
+        <button mat-raised-button color="primary" type="submit" [disabled]="f.invalid">Create</button>
+        <button mat-button type="button" (click)="showCreate = false">Cancel</button>
+      </form>
+    </mat-card>
+  }
 
   @if (loading()) {
     <p>Loading warehouses...</p>

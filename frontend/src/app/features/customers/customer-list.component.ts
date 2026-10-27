@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -6,20 +6,23 @@ import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { FormsModule } from '@angular/forms';
 import { CustomerService, CustomerDto } from '../../core/services/customer.service';
 import { NotificationService } from '../../core/services/notification.service';
 
 @Component({
   selector: 'app-customer-list',
-  imports: [CommonModule, FormsModule, MatButtonModule, MatCardModule, MatTableModule, MatIconModule, MatFormFieldModule, MatInputModule, MatDialogModule],
+  imports: [CommonModule, FormsModule, MatButtonModule, MatCardModule, MatTableModule, MatIconModule, MatFormFieldModule, MatInputModule],
   templateUrl: './customer-list.component.html',
 })
 export class CustomerListComponent implements OnInit {
   customers = signal<CustomerDto[]>([]);
   loading = signal(true);
   search = '';
+
+  /** Inline create form shown above the table (no dialog infrastructure in this app). */
+  showCreate = false;
+  form = { companyName:'', contactPerson:'', email:'', phone:'' };
 
   constructor(private customerService: CustomerService, private notifications: NotificationService) {}
 
@@ -33,11 +36,26 @@ export class CustomerListComponent implements OnInit {
     });
   }
 
-  openCreate(): void {
-    const name = prompt('Company name:');
-    if (!name) return;
-    this.customerService.createCustomer({ companyName: name, email: '', phone: '', isActive: true, creditLimit: 0 }).subscribe({
-      next: () => { this.notifications.show('Customer created.', 'success'); this.load(); },
+  save(): void {
+    // CreateCustomerCommand also carries address members — they are required, non-nullable strings.
+    this.customerService.createCustomer({
+      companyName: this.form.companyName,
+      contactPerson: this.form.contactPerson,
+      email: this.form.email,
+      phone: this.form.phone,
+      streetAddress: '',
+      city: '',
+      stateProvince: '',
+      postalCode: '',
+      country: 'US',
+      creditLimit: 0,
+    }).subscribe({
+      next: () => {
+        this.notifications.show('Customer created.', 'success');
+        this.showCreate = false;
+        this.form = { companyName:'', contactPerson:'', email:'', phone:'' };
+        this.load();
+      },
       error: () => this.notifications.show('Create customer failed.', 'error')
     });
   }

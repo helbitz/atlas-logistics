@@ -23,8 +23,9 @@ export class VehicleService {
   }
 
   createVehicle(vehicle: Partial<Vehicle>): Observable<{ vehicleId: number }> {
-    return this.http.post<{ success: boolean; data: { vehicleId: number } }>('/api/vehicles', vehicle).pipe(
-      map(res => res.data)
+    // Create endpoints return the new id at the TOP level: { success: true, vehicleId: n }.
+    return this.http.post<{ success: boolean; vehicleId: number }>('/api/vehicles', vehicle).pipe(
+      map(res => ({ vehicleId: res.vehicleId }))
     );
   }
 

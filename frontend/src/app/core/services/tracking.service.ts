@@ -1,34 +1,52 @@
-
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
-import type { VehicleTelemetry } from '../models';
+import { AuthService } from './auth.service';
 
+/**
+ * Live tracking hub client.
+ *
+ * The access token is read lazily through AuthService: a snapshot taken at connect time
+ * went stale after the first refresh and every auto-reconnect then failed authentication.
+ */
 @Injectable({ providedIn: 'root' })
 export class TrackingService {
+  private auth = inject(AuthService);
   private _connection = signal<signalR.HubConnection | null>(null);
   readonly connection = this._connection.asReadonly();
 
-  async startConnection(token: string): Promise<void> {
-    if (!token) return;
+  /** True while the underlying SignalR connection is running. */
+  readonly connected = signal(false);
+
+  async startConnection(): Promise<boolean> {
+    if (!this.auth.token()) return false;
+
+    // Re-use a live connection instead of stacking a second one on route re-entry.
+    if (this._connection() && this._connection()!.state === signalR.HubConnectionState.Connected) {
+      return true;
+    }
 
     const connection = new signalR.HubConnectionBuilder()
-      .withUrl('/tracking-hub', {
-        accessTokenFactory: () => token
-      })
-      .withAutomaticReconnect()
+      .withUrl('/tracking-hub', { accessTokenFactory: () => this.auth.token() ?? '' })
+      .withAutomaticReconnect([0, 2000, 5000, 10000])
       .build();
+
+    connection.onreconnecting(() => this.connected.set(false));
+    connection.onclose(() => this.connected.set(false));
+    await connection.onreconnected(async () => {
+      this.connected.set(true);
+      await connection.invoke('SubscribeToFleet');
+    });
 
     try {
       await connection.start();
       this._connection.set(connection);
-
-      connection.onreconnected(async () => {
-        await connection.invoke('SubscribeToFleet');
-      });
-
+      this.connected.set(true);
       await connection.invoke('SubscribeToFleet');
+      return true;
     } catch (err) {
       console.error('SignalR connection failed:', err);
+      this.connected.set(false);
+      return false;
     }
   }
 
@@ -36,44 +54,35 @@ export class TrackingService {
     const conn = this._connection();
     if (!conn) return;
     conn.off('FleetMapUpdate');
-    conn.off('VehiclePositionUpdate');
   }
 
   /** Register a handler for org-scoped fleet position updates. */
   onFleetUpdate(callback: (update: { vehicleId: number; latitude: number; longitude: number }) => void): void {
     const conn = this._connection();
     if (!conn) return;
-    this.clearHandlers();
+    conn.off('FleetMapUpdate');
     conn.on('FleetMapUpdate', (data: any) => {
       callback({ vehicleId: data.vehicleId, latitude: data.latitude, longitude: data.longitude });
     });
   }
 
-  subscribeToVehicle(vehicleId: number, callback: (telemetry: VehicleTelemetry) => void): void {
+  /** Per-vehicle detail view; org membership is enforced by the hub. */
+  async subscribeToVehicle(vehicleId: number, callback: (data: any) => void): Promise<void> {
     const conn = this._connection();
     if (!conn) return;
-    this.clearHandlers();
-    conn.on('VehiclePositionUpdate', (data: any) => {
-      callback({
-        vehicleId: data.vehicleId,
-        latitude: data.latitude,
-        longitude: data.longitude,
-        speedKmh: data.speed,
-        heading: 0,
-        fuelLevelPercent: 0,
-        isEngineOn: true,
-        timestamp: new Date(),
-      });
-    });
-
-    conn.invoke('SubscribeToVehicle', vehicleId).catch(console.error);
+    conn.on('VehiclePositionUpdate', callback);
+    await conn.invoke('SubscribeToVehicle', vehicleId);
   }
 
-  stopConnection(): void {
+  async stopConnection(): Promise<void> {
     const conn = this._connection();
-    if (conn) {
-      conn.stop();
-      this._connection.set(null);
+    if (!conn) return;
+    this._connection.set(null);
+    try {
+      await conn.stop();
+    } catch {
+      // already closed
     }
+    this.connected.set(false);
   }
 }

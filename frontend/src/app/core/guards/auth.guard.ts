@@ -7,14 +7,10 @@ export const authGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
+  // AuthService hydrates its state from localStorage in its constructor, so
+  // isAuthenticated() is authoritative — no token-only fallback (expired tokens
+  // would otherwise render protected pages that then 401 on every request).
   if (authService.isAuthenticated()) return true;
-
-  // Dev fallback: if a token is stored but the signal hasn't initialized yet,
-  // consider the user authenticated so protected pages render without manual login.
-  const devToken = typeof localStorage !== 'undefined' ? localStorage.getItem('atlas_token') : null;
-  if (devToken) {
-    return true;
-  }
 
   return router.createUrlTree(['/auth/login']);
 };

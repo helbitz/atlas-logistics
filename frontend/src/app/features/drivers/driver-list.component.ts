@@ -16,7 +16,8 @@ import { DriverService, DriverDto } from '../../core/services/driver.service';
   templateUrl: './driver-list.component.html',
 })
 export class DriverListComponent {
-  displayedColumns = ['employeeNumber','status','licenseClass','safetyScore','deliveries','actions'];
+  // No update/delete endpoints exist on the backend, so the rows expose no action column.
+  displayedColumns = ['employeeNumber','status','licenseClass','safetyScore','deliveries'];
 
   drivers = signal<DriverDto[]>([]);
   loading = signal(true);
@@ -36,7 +37,7 @@ export class DriverListComponent {
   }
 
   getStatusColor(status: string): string {
-    const colors: Record<string,string> = {'Available':'#22c55e','On Duty':'#3b82f6','Off Duty':'#9ca3af','On Break':'#f59e0b'};
+    const colors: Record<string,string> = {'Available':'#22c55e','OnDuty':'#3b82f6','OffDuty':'#9ca3af','OnBreak':'#f59e0b','OnLeave':'#8b5cf6','Suspended':'#ef4444','Terminated':'#6b7280'};
     return colors[status] || '#6b7280';
   }
 }

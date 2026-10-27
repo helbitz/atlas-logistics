@@ -9,11 +9,15 @@
     <div style="padding:16px;border-bottom:1px solid #e5e7eb;display:flex;gap:16px;">
       <mat-form-field appearance="outline" style="width:200px;">
         <mat-label>Filter by status</mat-label>
-        <mat-select [(ngModel)]="statusFilter">
+        <mat-select [ngModel]="statusFilter" (ngModelChange)="onStatusFilterChange($event)">
           <mat-option value="">All</mat-option>
           <mat-option value="Pending">Pending</mat-option>
-          <mat-option value="In Transit">In Transit</mat-option>
+          <mat-option value="Scheduled">Scheduled</mat-option>
+          <mat-option value="InTransit">In Transit</mat-option>
           <mat-option value="Delivered">Delivered</mat-option>
+          <mat-option value="Failed">Failed</mat-option>
+          <mat-option value="Cancelled">Cancelled</mat-option>
+          <mat-option value="Returned">Returned</mat-option>
         </mat-select>
       </mat-form-field>
     </div>

@@ -1,17 +1,20 @@
 
 <div class="page">
-  <div class="page-header"><h1>Add Vehicle</h1></div>
+  <div class="page-header"><h1>{{ vehicleId ? 'Edit Vehicle' : 'Add Vehicle' }}</h1></div>
   <mat-card style="padding:24px!important;max-width:800px;">
-    <form (ngSubmit)="save()">
+    <form #f="ngForm" (ngSubmit)="save()">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
-        <mat-form-field appearance="outline" class="full"><mat-label>License Plate</mat-label><input matInput [(ngModel)]="form.licensePlate" name="licensePlate"/></mat-form-field>
-        <mat-form-field appearance="outline" class="full"><mat-label>VIN</mat-label><input matInput [(ngModel)]="form.vin" name="vin"/></mat-form-field>
-        <mat-form-field appearance="outline" class="full"><mat-label>Make</mat-label><input matInput [(ngModel)]="form.make" name="make"/></mat-form-field>
-        <mat-form-field appearance="outline" class="full"><mat-label>Model</mat-label><input matInput [(ngModel)]="form.model" name="model"/></mat-form-field>
+        <mat-form-field appearance="outline" class="full"><mat-label>License Plate</mat-label><input matInput [(ngModel)]="form.licensePlate" name="licensePlate" required maxlength="20"/><mat-error>License plate is required.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline" class="full"><mat-label>VIN</mat-label><input matInput [(ngModel)]="form.vin" name="vin" required minlength="17" maxlength="17"/><mat-error>VIN must be exactly 17 characters.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline" class="full"><mat-label>Make</mat-label><input matInput [(ngModel)]="form.make" name="make" required maxlength="50"/><mat-error>Make is required.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline" class="full"><mat-label>Model</mat-label><input matInput [(ngModel)]="form.model" name="model" required maxlength="50"/><mat-error>Model is required.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline" class="full"><mat-label>Year</mat-label><input matInput type="number" [ngModel]="form.year" (ngModelChange)="form.year = +$event" name="year" min="1900" max="2100" required/><mat-error>Year must be between 1900 and 2100.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline" class="full"><mat-label>Max Weight (kg)</mat-label><input matInput type="number" [ngModel]="form.maxWeightKg" (ngModelChange)="form.maxWeightKg = +$event" name="maxWeightKg" min="1" required/><mat-error>Max weight must be greater than 0.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline" class="full"><mat-label>Volume (m³)</mat-label><input matInput type="number" [ngModel]="form.volumeCubicMeters" (ngModelChange)="form.volumeCubicMeters = +$event" name="volumeCubicMeters" min="0"/></mat-form-field>
         <mat-form-field appearance="outline" class="full"><mat-label>Type</mat-label><mat-select [(ngModel)]="form.type" name="type"><option value="Truck">Truck</option><option value="Van">Van</option><option value="Car">Car</option></mat-select></mat-form-field>
         <mat-form-field appearance="outline" class="full"><mat-label>Fuel Type</mat-label><mat-select [(ngModel)]="form.fuelType" name="fuelType"><option value="Diesel">Diesel</option><option value="Gasoline">Gasoline</option><option value="Electric">Electric</option></mat-select></mat-form-field>
       </div>
-      <button mat-raised-button color="primary" type="submit">Save Vehicle</button>
+      <button mat-raised-button color="primary" type="submit" [disabled]="f.invalid">{{ vehicleId ? 'Save Changes' : 'Save Vehicle' }}</button>
       <button mat-button type="button" routerLink="/fleet/vehicles">Cancel</button>
     </form>
   </mat-card>

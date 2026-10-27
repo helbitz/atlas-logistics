@@ -1,8 +1,17 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
+import type { WorkOrder } from '../../core/models';
 
-export interface WorkOrder { number: string; vehicleId: number; status: string; maintenanceType: string; description: string; priority: number; scheduledDate: string; estimatedCost: number; actualCost?: number; }
+/** Mirrors the backend CreateWorkOrderCommand — scheduledDate is an ISO date string. */
+export interface CreateWorkOrderRequest {
+  vehicleId: number;
+  maintenanceType: string;
+  description: string;
+  priority: number;
+  scheduledDate: string;
+  estimatedCost: number;
+}
 
 export interface WorkOrderListDto { items: WorkOrder[]; totalCount: number; pageNumber: number; pageSize: number; }
 
@@ -14,7 +23,10 @@ export class MaintenanceService {
     return this.http.get<{ data: WorkOrderListDto }>('/api/maintenance').pipe(map((r) => r.data));
   }
 
-  createWorkOrder(order: Partial<WorkOrder>): Observable<{ workOrderId: number }> {
-    return this.http.post<{ workOrderId: number }>('/api/maintenance', order);
+  createWorkOrder(order: CreateWorkOrderRequest): Observable<{ workOrderId: number }> {
+    // Create endpoints return the new id at the TOP level: { success: true, workOrderId: n }.
+    return this.http.post<{ success: boolean; workOrderId: number }>('/api/maintenance', order).pipe(
+      map(res => ({ workOrderId: res.workOrderId }))
+    );
   }
 }

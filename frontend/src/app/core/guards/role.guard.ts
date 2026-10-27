@@ -3,14 +3,6 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 
-export class RoleGuard {
-  static canActivate(allowedRoles: string[]): boolean {
-    const user = (window as any)?.__atlas_user || JSON.parse(localStorage.getItem('atlas_user') || 'null');
-    if (!user) return false;
-    return allowedRoles.some((r: string) => (user.roles || []).includes(r));
-  }
-}
-
 export const roleGuard = (allowedRoles: string[]): CanActivateFn => {
   return () => {
     const authService = inject(AuthService);

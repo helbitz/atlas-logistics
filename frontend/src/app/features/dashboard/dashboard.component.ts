@@ -1,13 +1,15 @@
 
-import { Component, OnInit, signal, AfterViewInit, ViewChild, ElementRef, inject } from '@angular/core';
+import { Component, OnInit, signal, viewChild, afterRenderEffect, ElementRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { DashboardService } from '../../core/services/dashboard.service';
+import { DeliveryService } from '../../core/services/delivery.service';
 import { ChartService } from '../../core/services/chart.service';
-import type { DashboardStats } from '../../core/models';
+import { NotificationService } from '../../core/services/notification.service';
+import type { DashboardStats, Delivery } from '../../core/models';
 
 @Component({
   selector: 'app-dashboard',
@@ -15,59 +17,72 @@ import type { DashboardStats } from '../../core/models';
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
-export class DashboardComponent implements OnInit, AfterViewInit {
+export class DashboardComponent implements OnInit {
   stats = signal<DashboardStats>({
     totalVehicles: 0, activeVehicles: 0, totalDrivers: 0, availableDrivers: 0,
     pendingDeliveries: 0, inTransitDeliveries: 0, completedDeliveriesToday: 0,
     overdueMaintenance: 0, averageDeliveryTimeHours: 0, onTimeDeliveryRate: 0,
   });
 
-  loading = true;
-  trends: { labels: string[]; values: number[]; pending: number[]; inTransit: number[] } = { labels: [], values: [], pending: [], inTransit: [] };
-  fleet: { labels: string[]; values: number[] } = { labels: [], values: [] };
+  loading = signal(true);
+  trends = signal<{ labels: string[]; values: number[]; pending: number[]; inTransit: number[] }>({ labels: [], values: [], pending: [], inTransit: [] });
+  fleet = signal<{ labels: string[]; values: number[] }>({ labels: [], values: [] });
+  recentDeliveries = signal<Delivery[]>([]);
 
-  @ViewChild('trendCanvas') trendCanvas!: ElementRef<HTMLCanvasElement>;
-  @ViewChild('fleetCanvas') fleetCanvas!: ElementRef<HTMLCanvasElement>;
+  // Canvases only exist once `loading` clears, so they are read lazily through view-child signals.
+  private trendCanvas = viewChild<ElementRef<HTMLCanvasElement>>('trendCanvas');
+  private fleetCanvas = viewChild<ElementRef<HTMLCanvasElement>>('fleetCanvas');
 
   private dashboardService = inject(DashboardService);
+  private deliveryService = inject(DeliveryService);
   private chartService = inject(ChartService);
+  private notifications = inject(NotificationService);
 
-  constructor() {}
+  constructor() {
+    // Redraw whenever the canvases appear OR the chart data arrives — drawing in
+    // ngAfterViewInit raced the HTTP responses and always painted empty charts.
+    afterRenderEffect(() => {
+      const trendCanvas = this.trendCanvas();
+      const trends = this.trends();
+      if (trendCanvas && trends.labels.length) {
+        this.chartService.drawLine(trendCanvas.nativeElement, trends.labels, trends.values, '#22c55e');
+      }
+
+      const fleetCanvas = this.fleetCanvas();
+      const fleet = this.fleet();
+      if (fleetCanvas && fleet.labels.length) {
+        const palette = ['#22c55e', '#f59e0b', '#3b82f6', '#ef4444', '#8b5cf6', '#06b6d4'];
+        this.chartService.drawDoughnut(fleetCanvas.nativeElement, fleet.labels, fleet.values, palette);
+      }
+    });
+  }
 
   ngOnInit() {
     this.dashboardService.getStats().subscribe({
-      next: (s) => { this.stats.set(s); this.loading = false; },
-      error: () => (this.loading = false),
+      next: (s) => { this.stats.set(s); this.loading.set(false); },
+      error: () => { this.notifications.show('Load dashboard stats failed.', 'error'); this.loading.set(false); },
     });
 
     this.dashboardService.getTrends().subscribe({
-      next: (res) => (this.trends = res),
-      error: () => {},
+      next: (res) => this.trends.set(res),
+      error: () => this.notifications.show('Load delivery trends failed.', 'error'),
     });
 
     this.dashboardService.getFleetSummary().subscribe({
-      next: (res) => (this.fleet = res),
-      error: () => {},
+      next: (res) => this.fleet.set(res),
+      error: () => this.notifications.show('Load fleet summary failed.', 'error'),
+    });
+
+    // There is no activity endpoint — "Recent Activity" lists the latest deliveries.
+    this.deliveryService.getDeliveries(1, 5).subscribe({
+      next: (p) => this.recentDeliveries.set(p.items),
+      error: () => this.notifications.show('Load recent deliveries failed.', 'error'),
     });
   }
 
-  ngAfterViewInit(): void {
-    // Draw charts once their canvas are in the DOM
-    this.drawTrendsChart();
-    this.drawFleetChart();
-  }
-
-  private drawTrendsChart(): void {
-    const canvas = this.trendCanvas?.nativeElement;
-    if (!canvas || !this.trends.labels.length) return;
-    this.chartService.drawLine(canvas, this.trends.labels, this.trends.values, '#22c55e');
-  }
-
-  private drawFleetChart(): void {
-    const canvas = this.fleetCanvas?.nativeElement;
-    if (!canvas || !this.fleet.labels.length) return;
-    const palette = ['#22c55e', '#f59e0b', '#3b82f6', '#ef4444', '#8b5cf6', '#06b6d4'];
-    this.chartService.drawDoughnut(canvas, this.fleet.labels, this.fleet.values, palette);
+  getStatusColor(status: string): string {
+    const colors: Record<string,string> = {'Pending':'#f59e0b','Scheduled':'#8b5cf6','InTransit':'#3b82f6','ArrivedAtStop':'#06b6d4','Delivered':'#22c55e','Failed':'#ef4444','Cancelled':'#6b7280','Returned':'#f97316'};
+    return colors[status] || '#6b7280';
   }
 
   kpiCards = [

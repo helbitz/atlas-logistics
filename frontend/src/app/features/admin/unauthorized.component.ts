@@ -1,9 +1,10 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-unauthorized',
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   template: `
     <div class="page" style="text-align:center;padding:48px;">
       <h1>Unauthorized</h1>

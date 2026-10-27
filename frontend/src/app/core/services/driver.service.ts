@@ -21,6 +21,19 @@ export interface DriverListDto {
   pageSize: number;
 }
 
+/** Mirrors the backend CreateDriverCommand — dates are ISO strings. */
+export interface CreateDriverRequest {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  licenseNumber: string;
+  licenseClass: string;
+  licenseIssuedDate: string;
+  licenseExpiryDate: string;
+  dateOfBirth: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DriverService {
   private http = inject(HttpClient);
@@ -39,9 +52,10 @@ export class DriverService {
     );
   }
 
-  createDriver(driver: Partial<DriverDto>): Observable<{ driverId: number }> {
-    return this.http.post<{ success: boolean; data: { driverId: number } }>('/api/drivers', driver).pipe(
-      map(res => res.data)
+  createDriver(driver: CreateDriverRequest): Observable<{ driverId: number }> {
+    // Create endpoints return the new id at the TOP level: { success: true, driverId: n }.
+    return this.http.post<{ success: boolean; driverId: number }>('/api/drivers', driver).pipe(
+      map(res => ({ driverId: res.driverId }))
     );
   }
 }

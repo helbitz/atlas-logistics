@@ -1,22 +1,19 @@
 <div class="page">
   <div class="page-header"><h1>Create Driver</h1></div>
   <mat-card style="padding:24px!important;max-width:720px;">
-    <form (ngSubmit)="save()">
+    <form #f="ngForm" (ngSubmit)="save()">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
-        <mat-form-field appearance="outline"><mat-label>Employee #</mat-label><input matInput [(ngModel)]="form.employeeNumber" name="employeeNumber"/></mat-form-field>
-        <mat-form-field appearance="outline"><mat-label>License Class</mat-label><input matInput [(ngModel)]="form.licenseClass" name="licenseClass"/></mat-form-field>
-        <mat-form-field appearance="outline"><mat-label>License Number</mat-label><input matInput [(ngModel)]="form.licenseNumber" name="licenseNumber"/></mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Status</mat-label>
-          <mat-select [(ngModel)]="form.status" name="status">
-            <mat-option value="Available">Available</mat-option>
-            <mat-option value="On Duty">On Duty</mat-option>
-            <mat-option value="Off Duty">Off Duty</mat-option>
-            <mat-option value="On Break">On Break</mat-option>
-          </mat-select>
-        </mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>First Name</mat-label><input matInput [(ngModel)]="form.firstName" name="firstName" required maxlength="50"/><mat-error>First name is required.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Last Name</mat-label><input matInput [(ngModel)]="form.lastName" name="lastName" required maxlength="50"/><mat-error>Last name is required.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Email</mat-label><input matInput type="email" [(ngModel)]="form.email" name="email" required/><mat-error>A valid email is required.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Phone</mat-label><input matInput [(ngModel)]="form.phone" name="phone" required maxlength="20"/><mat-error>Phone is required.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>License Number</mat-label><input matInput [(ngModel)]="form.licenseNumber" name="licenseNumber" required maxlength="30"/><mat-error>License number is required.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>License Class</mat-label><input matInput [(ngModel)]="form.licenseClass" name="licenseClass" required maxlength="10"/><mat-error>License class is required.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Date of Birth</mat-label><input matInput type="date" [(ngModel)]="form.dateOfBirth" name="dateOfBirth" required/><mat-error>Date of birth is required.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>License Issued Date</mat-label><input matInput type="date" [(ngModel)]="form.licenseIssuedDate" name="licenseIssuedDate" required/><mat-error>License issued date is required.</mat-error></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>License Expiry Date</mat-label><input matInput type="date" [(ngModel)]="form.licenseExpiryDate" name="licenseExpiryDate" [min]="minExpiryDate" required/><mat-error>Expiry date must be in the future.</mat-error></mat-form-field>
       </div>
-      <button mat-raised-button color="primary" type="submit">Create Driver</button>
+      <button mat-raised-button color="primary" type="submit" [disabled]="f.invalid">Create Driver</button>
       <button mat-button type="button" routerLink="/drivers">Cancel</button>
     </form>
   </mat-card>

@@ -12,7 +12,7 @@
   } @else {
     <mat-card style="padding:0!important;overflow:hidden;">
       <table class="data-table">
-        <thead><tr><th>Employee #</th><th>Status</th><th>License Class</th><th>Safety Score</th><th>Deliveries</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Employee #</th><th>Status</th><th>License Class</th><th>Safety Score</th><th>Deliveries</th></tr></thead>
         <tbody>
           @for (d of drivers(); track d.id) {
             <tr>
@@ -21,10 +21,6 @@
               <td><mat-chip>{{ d.licenseClass }}</mat-chip></td>
               <td>{{ d.safetyScore }}%</td>
               <td>{{ d.totalDeliveriesCompleted }}</td>
-              <td>
-                <button mat-icon-button><mat-icon>edit</mat-icon></button>
-                <button mat-icon-button color="warn"><mat-icon>delete</mat-icon></button>
-              </td>
             </tr>
           }
         </tbody>

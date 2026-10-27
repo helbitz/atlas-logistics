@@ -19,11 +19,9 @@
     }
   </div>
 
-  <div *ngIf="loading; else dashboardContent">
+  @if (loading()) {
     <mat-card style="padding:24px!important;"><p>Loading dashboard...</p></mat-card>
-  </div>
-
-  <ng-template #dashboardContent>
+  } @else {
     <div class="charts-row">
       <mat-card class="chart-card">
         <mat-card-header>
@@ -52,19 +50,21 @@
       <mat-card-content>
         <table class="activity-table">
           <thead>
-            <tr><th>Event</th><th>Vehicle</th><th>Driver</th><th>Status</th><th>Time</th></tr>
+            <tr><th>Tracking #</th><th>Status</th><th>Scheduled Delivery</th></tr>
           </thead>
           <tbody>
-            <tr *ngFor="let _ of [1,2,3,4,5]">
-              <td>Delivery completed</td>
-              <td>TRK-00{{_}}</td>
-              <td>Driver {{_}}</td>
-              <td><span class="status-badge success">Completed</span></td>
-              <td>{{_}}h ago</td>
-            </tr>
+            @for (d of recentDeliveries(); track d.trackingNumber ?? d.id) {
+              <tr>
+                <td><strong>{{ d.trackingNumber }}</strong></td>
+                <td><span class="status-dot" [style.background]="getStatusColor(d.status)"></span>{{ d.status }}</td>
+                <td>{{ d.scheduledDeliveryDate | date:'MMM dd, yyyy' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="3" style="text-align:center;color:#6b7280;">No recent deliveries.</td></tr>
+            }
           </tbody>
         </table>
       </mat-card-content>
     </mat-card>
-  </ng-template>
+  }
 </div>

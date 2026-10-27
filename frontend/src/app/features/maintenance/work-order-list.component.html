@@ -1,8 +1,33 @@
 <div class="page">
   <div class="page-header">
     <h1>Work Orders</h1>
-    <button mat-raised-button color="primary" (click)="createDemo()"><mat-icon>add</mat-icon>New Work Order</button>
+    <button mat-raised-button color="primary" (click)="showCreate = !showCreate"><mat-icon>add</mat-icon>New Work Order</button>
   </div>
+
+  @if (showCreate) {
+    <mat-card style="padding:24px!important;margin-bottom:16px;">
+      <form #f="ngForm" (ngSubmit)="save()">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;">
+          <mat-form-field appearance="outline"><mat-label>Vehicle ID</mat-label><input matInput type="number" [ngModel]="form.vehicleId" (ngModelChange)="form.vehicleId = +$event" name="vehicleId" min="1" required/><mat-error>Vehicle id is required.</mat-error></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Maintenance Type</mat-label><input matInput [(ngModel)]="form.maintenanceType" name="maintenanceType" required maxlength="100"/><mat-error>Maintenance type is required.</mat-error></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Description</mat-label><input matInput [(ngModel)]="form.description" name="description" required/><mat-error>Description is required.</mat-error></mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Priority</mat-label>
+            <mat-select [ngModel]="form.priority" (ngModelChange)="form.priority = +$event" name="priority">
+              <mat-option [value]="0">Normal</mat-option>
+              <mat-option [value]="1">Urgent</mat-option>
+              <mat-option [value]="2">High</mat-option>
+              <mat-option [value]="3">Critical</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Scheduled Date</mat-label><input matInput type="date" [(ngModel)]="form.scheduledDate" name="scheduledDate" required/><mat-error>Scheduled date is required.</mat-error></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Estimated Cost</mat-label><input matInput type="number" [ngModel]="form.estimatedCost" (ngModelChange)="form.estimatedCost = +$event" name="estimatedCost" min="0" required/><mat-error>Estimated cost is required.</mat-error></mat-form-field>
+        </div>
+        <button mat-raised-button color="primary" type="submit" [disabled]="f.invalid">Create</button>
+        <button mat-button type="button" (click)="showCreate = false">Cancel</button>
+      </form>
+    </mat-card>
+  }
 
   @if (loading()) {
     <p>Loading work orders...</p>
@@ -13,9 +38,9 @@
       <table class="data-table">
         <thead><tr><th>#</th><th>Vehicle</th><th>Type</th><th>Status</th><th>Priority</th><th>Scheduled</th><th>Est. Cost</th></tr></thead>
         <tbody>
-          @for (wo of items(); track wo.number) {
+          @for (wo of items(); track wo.workOrderNumber) {
             <tr>
-              <td><strong>{{ wo.number }}</strong></td>
+              <td><strong>{{ wo.workOrderNumber }}</strong></td>
               <td>#{{ wo.vehicleId }}</td>
               <td>{{ wo.maintenanceType }}</td>
               <td><span class="status-dot" [style.background]="getStatusColor(wo.status)"></span>{{ wo.status }}</td>
