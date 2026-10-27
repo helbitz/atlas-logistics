@@ -31,6 +31,7 @@ export const routes: Routes = [
       // Drivers
       { path: 'drivers', loadComponent: () => import('./features/drivers/driver-list.component').then(m => m.DriverListComponent) },
       { path: 'drivers/new', loadComponent: () => import('./features/drivers/driver-form.component').then(m => m.DriverFormComponent) },
+      { path: 'drivers/:id/edit', loadComponent: () => import('./features/drivers/driver-form.component').then(m => m.DriverFormComponent) },
 
       // Dispatch & Deliveries
       { path: 'dispatch/deliveries', loadComponent: () => import('./features/dispatch/deliveries/delivery-list.component').then(m => m.DeliveryListComponent) },
@@ -55,7 +56,9 @@ export const routes: Routes = [
       { path: 'reports', canActivate: [roleDataGuard], data: { roles: ['OrganizationOwner','PlatformOwner','FleetManager'] }, loadComponent: () => import('./features/reports/reports.component').then(m => m.ReportsComponent) },
 
       // Admin
-      { path: 'admin/settings', canActivate: [roleDataGuard], data: { roles: ['PlatformOwner'] }, loadComponent: () => import('./features/admin/settings.component').then(m => m.SettingsComponent) },
+      // Own profile — every signed-in user, not just the platform owner: the page edits the
+      // caller's own account through /api/users/me.
+      { path: 'admin/settings', loadComponent: () => import('./features/admin/settings.component').then(m => m.SettingsComponent) },
       { path: 'admin/users', canActivate: [roleDataGuard], data: { roles: ['PlatformOwner','OrganizationOwner'] }, loadComponent: () => import('./features/admin/user-management.component').then(m => m.UserManagementComponent) },
       { path: 'notifications', loadComponent: () => import('./features/admin/notification-center.component').then(m => m.NotificationCenterComponent) },
       { path: 'unauthorized', loadComponent: () => import('./features/admin/unauthorized.component').then(m => m.UnauthorizedComponent) },

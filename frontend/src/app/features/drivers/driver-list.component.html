@@ -7,20 +7,32 @@
 
   @if (loading()) {
     <p>Loading drivers...</p>
+  } @else if (failed()) {
+    <p>Could not load drivers from the server. <button mat-button (click)="load()">Try again</button></p>
   } @else if (drivers().length === 0) {
     <p>No drivers found.</p>
   } @else {
     <mat-card style="padding:0!important;overflow:hidden;">
       <table class="data-table">
-        <thead><tr><th>Employee #</th><th>Status</th><th>License Class</th><th>Safety Score</th><th>Deliveries</th></tr></thead>
+        <thead><tr><th>Driver</th><th>Employee #</th><th>Status</th><th>License Class</th><th>Safety Score</th><th>Deliveries</th>@if (canManage) { <th>Actions</th> }</tr></thead>
         <tbody>
           @for (d of drivers(); track d.id) {
             <tr>
+              <td>
+                {{ d.fullName || '—' }}
+                @if (d.email) { <div style="color:#666;font-size:12px;">{{ d.email }}</div> }
+              </td>
               <td>{{ d.employeeNumber }}</td>
               <td><span class="status-dot" [style.background]="getStatusColor(d.status)"></span>{{ d.status }}</td>
               <td><mat-chip>{{ d.licenseClass }}</mat-chip></td>
               <td>{{ d.safetyScore }}%</td>
               <td>{{ d.totalDeliveriesCompleted }}</td>
+              @if (canManage) {
+                <td>
+                  <a mat-icon-button color="primary" [routerLink]="['/drivers', d.id, 'edit']" aria-label="Edit driver"><mat-icon>edit</mat-icon></a>
+                  <button mat-icon-button color="warn" (click)="remove(d)" aria-label="Remove driver"><mat-icon>delete</mat-icon></button>
+                </td>
+              }
             </tr>
           }
         </tbody>

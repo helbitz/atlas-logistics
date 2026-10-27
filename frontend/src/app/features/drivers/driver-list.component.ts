@@ -9,6 +9,8 @@ import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { DriverService, DriverDto } from '../../core/services/driver.service';
+import { AuthService } from '../../core/services/auth.service';
+import { NotificationService } from '../../core/services/notification.service';
 
 @Component({
   selector: 'app-driver-list',
@@ -16,15 +18,25 @@ import { DriverService, DriverDto } from '../../core/services/driver.service';
   templateUrl: './driver-list.component.html',
 })
 export class DriverListComponent {
-  // No update/delete endpoints exist on the backend, so the rows expose no action column.
-  displayedColumns = ['employeeNumber','status','licenseClass','safetyScore','deliveries'];
+  displayedColumns = ['name', 'employeeNumber', 'status', 'licenseClass', 'safetyScore', 'deliveries', 'actions'];
 
   drivers = signal<DriverDto[]>([]);
   loading = signal(true);
+  failed = signal(false);
 
-  private driverService = inject(DriverService);
+  /** Mirrors the server-side [Authorize(Roles=…)] on PUT/DELETE /api/drivers/{id}. */
+  readonly canManage = inject(AuthService).hasRole('FleetManager', 'OrganizationOwner', 'PlatformOwner');
+
+  private readonly driverService = inject(DriverService);
+  private readonly notifications = inject(NotificationService);
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.failed.set(false);
     this.driverService.getDrivers().subscribe({
       next: (data) => {
         this.drivers.set(data.items);
@@ -32,7 +44,23 @@ export class DriverListComponent {
       },
       error: () => {
         this.loading.set(false);
+        this.failed.set(true);
       }
+    });
+  }
+
+  remove(driver: DriverDto): void {
+    // Soft delete on the server: the row stops showing up, its history survives.
+    if (!confirm(`Remove driver ${driver.fullName || driver.employeeNumber}? Past deliveries keep the record.`)) {
+      return;
+    }
+
+    this.driverService.deleteDriver(driver.id).subscribe({
+      next: () => {
+        this.notifications.show('Driver removed.', 'success');
+        this.load();
+      },
+      error: () => this.notifications.show('Could not remove this driver.', 'error'),
     });
   }
 

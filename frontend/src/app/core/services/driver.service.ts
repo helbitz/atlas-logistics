@@ -6,10 +6,18 @@ import { Observable, map } from 'rxjs';
 export interface DriverDto {
   id: number;
   employeeNumber: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  email: string;
+  phone?: string | null;
   status: string;
   licenseNumber: string;
   licenseClass: string;
   licenseExpiryDate: string;
+  /** Only GET /api/drivers/{id} returns these two; the list omits them. */
+  licenseIssuedDate?: string;
+  dateOfBirth?: string;
   safetyScore: number;
   totalDeliveriesCompleted: number;
 }
@@ -56,6 +64,19 @@ export class DriverService {
     // Create endpoints return the new id at the TOP level: { success: true, driverId: n }.
     return this.http.post<{ success: boolean; driverId: number }>('/api/drivers', driver).pipe(
       map(res => ({ driverId: res.driverId }))
+    );
+  }
+
+  /** Partial update — omit a field to leave it unchanged (mirrors UpdateDriverCommand). */
+  updateDriver(id: number, changes: Partial<CreateDriverRequest> & { status?: string }): Observable<boolean> {
+    return this.http.put<{ success: boolean; data: boolean }>(`/api/drivers/${id}`, changes).pipe(
+      map(res => res.data)
+    );
+  }
+
+  deleteDriver(id: number): Observable<boolean> {
+    return this.http.delete<{ success: boolean; data: boolean }>(`/api/drivers/${id}`).pipe(
+      map(res => res.data)
     );
   }
 }

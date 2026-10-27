@@ -104,16 +104,18 @@ both steps from any directory.
 
 ## Features
 
-- **Identity & Auth** — JWT authentication, RBAC with 7 roles, MFA-ready
+- **Identity & Auth** — JWT authentication, RBAC with 7 roles, login lockout, refresh-token rotation
 - **Fleet Management** — Vehicle CRUD, GPS tracking, telemetry streaming
 - **Driver Management** — Profiles, licensing, certifications, performance scores
-- **Dispatch & Deliveries** — Multi-stop routes, real-time status updates, proof of delivery
+- **Dispatch & Deliveries** — Multi-stop deliveries, status updates, tracking links
 - **Live Tracking** — Interactive Leaflet map with SignalR WebSocket updates
-- **Maintenance** — Work orders, inspections, service scheduling
-- **Warehouse** — Inventory management, dock scheduling, shipments
-- **Customers** — Account management, delivery addresses, contracts
-- **Reports & Analytics** — KPI dashboards, fleet utilization, delivery trends
-- **Administration** — User/role management, audit logs, feature flags
+- **Maintenance** — Work orders, inspection records, service scheduling
+- **Warehouse** — Inventory management, dock scheduling
+- **Customers** — Account management, delivery addresses
+- **Reports** — Dashboard charts (delivery trends, fleet mix). The report catalogue on
+  that page is labelled *planned*: no report generator exists yet.
+- **Administration** — Audit log (role-gated), own-profile settings. User/role
+  administration has no API yet and the page says so instead of pretending.
 
 ## Multi-tenancy
 
@@ -126,7 +128,16 @@ longer select it. Consequences when adding a feature:
 - A cross-tenant id must answer exactly like a missing one (`NotFoundException` → 404), so
   ids are not enumerable across tenants.
 - Uniqueness checks (license plate, driver licence number, customer email, warehouse code)
-  are scoped to the organization, never global.
+  are scoped to the organization, never global — and each has a **filtered unique index**
+  behind it (`WHERE "IsDeleted" = FALSE`), because two concurrent creates both pass an
+  application-side check.
+- `OrganizationId` is indexed on every tenant table; every list query is paged through
+  `Pagination.Clamp` (default 20, max 100).
+- The human-edited aggregates use PostgreSQL's `xmin` as an optimistic concurrency token:
+  a stale write loses with `409 CONCURRENCY_CONFLICT` instead of overwriting. `Vehicle` is
+  excluded deliberately — telemetry writes that row on every GPS ping.
+- `CreatedAt`/`UpdatedAt`/`DeletedAt` and the acting user are stamped by
+  `ApplicationDbContext.SaveChangesAsync`, not by whoever remembered to.
 - SignalR groups are `fleet-{organizationId}` / `vehicle-{vehicleId}`; `SubscribeToVehicle`
   verifies ownership before joining, and positions are never broadcast to `Clients.All`.
 
@@ -145,7 +156,36 @@ warning instead of letting it age.
 
 ## API Documentation
 
-Swagger UI available at `http://localhost:8080/swagger` when running in development mode.
+Swagger UI at `http://localhost:8080/swagger` in Development. Every route except the four
+`/api/auth/*` ones and `/health` requires a JWT (a `RequireAuthenticatedUser` fallback
+policy means a new controller is protected by default rather than by remembering an
+attribute).
+
+Responses are wrapped: `{ "success": true, "data": … }`; errors are
+`{ "success": false, "code": "…", "message": "…", "errors": {field: […]} }`. Create
+endpoints answer `201` with the new id at the **top level** (`{ "success": true, "vehicleId": 12 }`).
+
+| Area | Routes | Notes |
+|------|--------|-------|
+| Auth | `POST /api/auth/login` · `refresh` · `logout` · `register` | anonymous, rate-limited; login locks out after repeated failures |
+| Own profile | `GET/PUT /api/users/me` | any signed-in user; no id in the payload, the token picks the account |
+| Vehicles | `GET /api/vehicles`, `GET/PUT/DELETE /api/vehicles/{id}`, `POST /api/vehicles` | writes need `FleetManager`, `OrganizationOwner` or `PlatformOwner` |
+| Drivers | `GET /api/drivers`, `GET/PUT/DELETE /api/drivers/{id}`, `POST /api/drivers` | writes need `FleetManager`, `OrganizationOwner` or `PlatformOwner`; `PUT` is partial — omitted fields keep their value; delete is a soft delete |
+| Delivery stops | `GET/POST /api/deliveries/{id}/stops`, `PUT/DELETE /api/deliveries/{deliveryId}/stops/{stopId}` | a stop has no tenant column, so the parent delivery is resolved in the caller's organization first and the stop must belong to it; omit `stopSequence` to continue the numbering, and a taken one is rejected with `DUPLICATE_STOP_SEQUENCE` |
+| Deliveries | `GET /api/deliveries`, `GET /api/deliveries/{id}`, `GET /api/deliveries/tracking/{number}`, `POST /api/deliveries`, `PATCH /api/deliveries/{id}/status`, stops (next row) | writes need `Dispatcher` or above; the tracking route is the public-status lookup, still tenant-scoped |
+| Maintenance | `GET /api/maintenance` (work orders), `GET /api/maintenance/inspections`, `POST /api/maintenance` | |
+| Warehouses | `GET /api/warehouses`, `GET /api/warehouses/{id}`, `GET /api/warehouses/{id}/inventory`, `POST /api/warehouses` | no update/delete endpoints yet |
+| Customers | `GET /api/customers`, `GET /api/customers/{id}`, `POST /api/customers` | no update/delete endpoints yet |
+| Dashboard | `GET /api/dashboard/stats` · `delivery-trends` · `delivery-trends/chart` · `fleet-summary` · `fleet-summary/chart` · `maintenance-overview` | aggregates computed server-side, per organization |
+| Telemetry | `POST /api/telemetry/ingest` | `Driver`, `FleetManager`, `Dispatcher` or above; verifies the vehicle belongs to the caller's organization |
+| Audit log | `GET /api/auditlog` | `PlatformOwner`, `OrganizationOwner`, `FleetManager` only |
+| Live tracking | `WS /tracking-hub` | `SubscribeToVehicle(vehicleId)` checks ownership, then joins `vehicle-{id}` inside `fleet-{org}` |
+
+Status codes worth handling: `409 CONCURRENCY_CONFLICT` (the row changed under you — reload
+and retry), `409 DUPLICATE_KEY` (a unique index caught a business key that raced past the
+application's own check), and `401 NO_ORGANIZATION` (token has no tenant claim; nothing can be
+scoped). A cross-tenant id answers `404`, identical to a missing one, so the API never confirms
+that another organization's record exists.
 
 ## Project Structure
 

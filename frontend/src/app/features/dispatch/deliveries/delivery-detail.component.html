@@ -22,9 +22,17 @@
         </mat-form-field>
       </div>
 
-      <h3>Delivery Stops</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">Delivery Stops</h3>
+        @if (canManageStops) {
+          <button mat-stroked-button type="button" (click)="showStopForm.set(!showStopForm())">
+            <mat-icon>{{ showStopForm() ? 'close' : 'add' }}</mat-icon>{{ showStopForm() ? 'Cancel' : 'Add Stop' }}
+          </button>
+        }
+      </div>
+
       <table class="data-table">
-        <thead><tr><th>#</th><th>Address</th><th>Contact</th><th>Packages</th></tr></thead>
+        <thead><tr><th>#</th><th>Address</th><th>Contact</th><th>Packages</th>@if (canManageStops) { <th></th> }</tr></thead>
         <tbody>
           @for (stop of delivery()!.stops; track stop.id) {
             <tr>
@@ -32,13 +40,79 @@
               <td>{{ stop.addressLine1 }}, {{ stop.city }} {{ stop.stateProvince }} {{ stop.postalCode }}</td>
               <td>{{ stop.contactName || '—' }}@if (stop.contactPhone) { · {{ stop.contactPhone }} }</td>
               <td>{{ stop.packagesTotal }}</td>
+              @if (canManageStops) {
+                <td><button mat-icon-button color="warn" type="button" (click)="removeStop(stop)" aria-label="Remove stop"><mat-icon>delete</mat-icon></button></td>
+              }
             </tr>
           } @empty {
-            <tr><td colspan="4">No stops recorded.</td></tr>
+            <tr><td [attr.colspan]="canManageStops ? 5 : 4">No stops recorded.</td></tr>
           }
         </tbody>
       </table>
-      <p class="hint">Stops are created with the delivery. Editing stops after dispatch is not supported yet.</p>
+
+      @if (canManageStops && showStopForm()) {
+        <form #f="ngForm" (ngSubmit)="addStop()" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;">
+          <mat-form-field appearance="outline">
+            <mat-label>Address</mat-label>
+            <input matInput name="addressLine1" [ngModel]="stopForm().addressLine1" (ngModelChange)="patchStopForm({ addressLine1: $event })" required maxlength="200"/>
+            <mat-error>Address is required.</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Address line 2</mat-label>
+            <input matInput name="addressLine2" [ngModel]="stopForm().addressLine2" (ngModelChange)="patchStopForm({ addressLine2: $event })" maxlength="200"/>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>City</mat-label>
+            <input matInput name="city" [ngModel]="stopForm().city" (ngModelChange)="patchStopForm({ city: $event })" required maxlength="80"/>
+            <mat-error>City is required.</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>State / Province</mat-label>
+            <input matInput name="stateProvince" [ngModel]="stopForm().stateProvince" (ngModelChange)="patchStopForm({ stateProvince: $event })" required maxlength="80"/>
+            <mat-error>State is required.</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Postal code</mat-label>
+            <input matInput name="postalCode" [ngModel]="stopForm().postalCode" (ngModelChange)="patchStopForm({ postalCode: $event })" required maxlength="20"/>
+            <mat-error>Postal code is required.</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Country</mat-label>
+            <input matInput name="country" [ngModel]="stopForm().country" (ngModelChange)="patchStopForm({ country: $event })" maxlength="2"/>
+            <mat-hint>Two-letter code; defaults to US.</mat-hint>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Latitude</mat-label>
+            <input matInput name="latitude" type="number" [ngModel]="stopForm().latitude" (ngModelChange)="patchStopForm({ latitude: $event })" required min="-90" max="90" step="0.000001"/>
+            <mat-error>A latitude between -90 and 90 is required.</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Longitude</mat-label>
+            <input matInput name="longitude" type="number" [ngModel]="stopForm().longitude" (ngModelChange)="patchStopForm({ longitude: $event })" required min="-180" max="180" step="0.000001"/>
+            <mat-error>A longitude between -180 and 180 is required.</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Contact name</mat-label>
+            <input matInput name="contactName" [ngModel]="stopForm().contactName" (ngModelChange)="patchStopForm({ contactName: $event })" maxlength="100"/>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Contact phone</mat-label>
+            <input matInput name="contactPhone" [ngModel]="stopForm().contactPhone" (ngModelChange)="patchStopForm({ contactPhone: $event })" maxlength="30"/>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Packages</mat-label>
+            <input matInput name="packagesTotal" type="number" [ngModel]="stopForm().packagesTotal" (ngModelChange)="patchStopForm({ packagesTotal: $event })" min="0" step="1"/>
+          </mat-form-field>
+          <div>
+            <button mat-raised-button color="primary" type="submit" [disabled]="f.invalid || savingStop()">
+              {{ savingStop() ? 'Adding…' : 'Add Stop' }}
+            </button>
+          </div>
+        </form>
+        <p class="hint">Coordinates are required: a stop without them would sit at 0°N 0°E on the tracking map, never on the route.</p>
+      }
+
+      <p class="hint">Stops are ordered by sequence. Removing one renumbers nothing — the remaining keep their numbers.</p>
     </mat-card>
   }
 </div>

@@ -1,5 +1,8 @@
 <div class="page">
-  <div class="page-header"><h1>Create Driver</h1></div>
+  <div class="page-header"><h1>{{ isEdit() ? 'Edit Driver' : 'Create Driver' }}</h1></div>
+  @if (loading()) {
+    <p>Loading driver…</p>
+  } @else {
   <mat-card style="padding:24px!important;max-width:720px;">
     <form #f="ngForm" (ngSubmit)="save()">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
@@ -13,8 +16,11 @@
         <mat-form-field appearance="outline"><mat-label>License Issued Date</mat-label><input matInput type="date" [(ngModel)]="form.licenseIssuedDate" name="licenseIssuedDate" required/><mat-error>License issued date is required.</mat-error></mat-form-field>
         <mat-form-field appearance="outline"><mat-label>License Expiry Date</mat-label><input matInput type="date" [(ngModel)]="form.licenseExpiryDate" name="licenseExpiryDate" [min]="minExpiryDate" required/><mat-error>Expiry date must be in the future.</mat-error></mat-form-field>
       </div>
-      <button mat-raised-button color="primary" type="submit" [disabled]="f.invalid">Create Driver</button>
+      <button mat-raised-button color="primary" type="submit" [disabled]="f.invalid || saving()">
+        {{ saving() ? 'Saving…' : (isEdit() ? 'Save Driver' : 'Create Driver') }}
+      </button>
       <button mat-button type="button" routerLink="/drivers">Cancel</button>
     </form>
   </mat-card>
+  }
 </div>

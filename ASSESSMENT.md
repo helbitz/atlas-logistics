@@ -343,21 +343,57 @@ platform is the fix — and the platform pin should go.
    Still worth doing here: the schema lacks `OrganizationId` indexes and several FK/unique constraints.
 2. **Rotate the leaked credentials.** `test-browser.html` is untracked now, but `damail@gmail.com` /
    `Test!6008` are in git history and, worse, are a real account.
-3. **Concurrency & audit completeness.** No `Timestamp`/rowversion token anywhere (two dispatchers can
-   silently overwrite a delivery), `UpdatedAt`/`DeletedAt` are never stamped (the DbContext has no
-   `SaveChanges` override), `AuditLog` rows are written but never expire.
-4. **Schema integrity.** Missing FK constraints and `OrganizationId` indexes on the hot columns; business
-   keys still generated with `new Random()` (partly improved to `Random.Shared`) and unique only by luck —
-   they need a DB unique index plus a collision-safe generator.
-5. **Stub pages that look finished.** Settings, user management, notifications, inspections and reports
-   render but have no backend. Either build the endpoints (users/roles, notification, inspection) or mark
-   them clearly as previews; today they mislead.
-6. **Missing API surface:** driver update/delete, delivery-stop CRUD, organization management, user
-   management, notifications, file/POD upload.
-7. **Quality gates:** no linter on either side (CI's `ng lint` step was removed rather than faked), one
-   frontend spec, no integration tests (WebApplicationFactory + Testcontainers would cover the tenant
-   boundary end to end), no coverage threshold.
-8. **Local dev environment:** `frontend/node_modules` was installed on Linux — run `npm ci` per platform.
-   Until then `npm test` cannot start vitest on Windows (`.bin` shims are POSIX) and `ng build` only works
-   because the win32 natives were copied in by hand.
-</content>
+3. ~~**Concurrency & audit completeness.**~~ **Done (2026-10-27).** `ApplicationDbContext` overrides
+   `SaveChanges`/`SaveChangesAsync` to stamp `CreatedAt`/`UpdatedAt`/`DeletedAt` and the acting user
+   (`CreatedBy`/`UpdatedBy`) — previously those columns existed and were mostly null. Delivery, WorkOrder,
+   DriverProfile, Customer and Warehouse use PostgreSQL's `xmin` as an optimistic concurrency token, and
+   `DbUpdateConcurrencyException` maps to `409 CONCURRENCY_CONFLICT`. `Vehicle` is excluded on purpose:
+   telemetry writes that row on every GPS ping and a routine position update must not become a conflict.
+   `AuditLog` retention (rows never expire) is still open — it needs a cleanup job and a retention policy.
+4. ~~**Schema integrity.**~~ **Done (2026-10-27).** `OrganizationId` is indexed on every tenant table;
+   license plate, VIN, driving licence, employee number, customer email, warehouse code, tracking number
+   and work-order number are unique **per organization** with `WHERE "IsDeleted" = FALSE` filters, and
+   `DeliveryStops(DeliveryId, StopSequence)` is unique. Business keys come from `BusinessKey.Create`
+   (CSPRNG, transcribable alphabet) instead of `new Random()`. Verified against the generated DDL:
+   38 indexes, 8 filtered unique, no `xmin` column (system column).
+5. ~~**Stub pages that look finished.**~~ **Split into done / still open.** Settings now writes through
+   `PUT /api/users/me`; Inspections lists real records from the new
+   `GET /api/maintenance/inspections`; Users & Roles and the Reports catalogue say what is missing instead
+   of faking it (`alert('saved')` and the inert *Generate Report* buttons are gone). Still preview-only:
+   user administration and anything notification-related — those need real endpoints first.
+6. **Missing API surface.** Driver update/delete and delivery-stop CRUD now exist
+   (`PUT/DELETE /api/drivers/{id}`, `GET/POST /api/deliveries/{id}/stops`,
+   `PUT/DELETE /api/deliveries/{deliveryId}/stops/{stopId}`) and the Angular screens use them.
+   Still absent, with the UI pointing at the gap instead of faking it: warehouse and customer
+   update/delete, organization management, user/role administration, a notifications API, file and
+   proof-of-delivery upload (no blob storage anywhere), and any report generator behind the Reports
+   catalogue.
+7. **Quality gates.** No linter or formatter gate on either side (CI's `ng lint` step was removed rather
+   than faked). Prettier is already a devDependency, so the frontend half is one commit away: run
+   `npx prettier --write .` once, then gate with `npx prettier --check .` in CI — it is not gated now
+   because the repo is unformatted and that would fail every run. Backend analyzers are on and Release
+   treats warnings as errors. The frontend still has one spec file (`geo.util.spec.ts`, 5 tests); vitest
+   runs on Windows after `npm ci`. There are no integration tests: the tenant boundary is covered at the
+   handler level only, and `WebApplicationFactory` + Testcontainers (Postgres) would cover it end to end,
+   including the `xmin` conflict and the filtered unique indexes that InMemory cannot express.
+   No coverage threshold is configured.
+8. ~~**Local dev environment.**~~ **Done.** `npm ci` on Windows works; vitest and `ng build` both run.
+   `node_modules` is still per-platform — run `npm ci` after switching OS, not just after pulling.
+9. **The InMemory provider hides translation errors.** Three create handlers checked uniqueness with
+   `string.Equals(column, value, StringComparison.OrdinalIgnoreCase)` inside `AnyAsync`. EF Core has no SQL
+   translation for the three-argument overload: on PostgreSQL every vehicle, customer and driver create
+   would have thrown `InvalidOperationException: could not be translated`, while the InMemory-based unit
+   tests evaluated the delegate in memory and stayed green. They now compare `column.ToLower() == value.ToLower()`
+   (translates to `lower(x) = lower(y)`). Two rules follow from this: business-key comparisons in queries
+   must use only translatable members, and the real fix is the integration test in item 7 — a provider
+   that speaks the production dialect. Related, deliberately accepted: the app's uniqueness checks are
+   case-insensitive while the PostgreSQL unique indexes are case-sensitive, so the application is the
+   stricter of the two (it can reject a case-variant the index would have allowed, never the reverse).
+10. **Watch for fields that are validated and then thrown away.** `CreateDriverCommand` required a first
+    name, last name, email and phone, validated all four (email format included) and then built the
+    `DriverProfile` without any of them — the entity had no such columns. The API answered `201`, the form
+    reported success, and the driver list could not display a name, because `DriverDto` had none to project
+    either. `DriverProfile` now carries `FirstName`/`LastName`/`Email`/`Phone` (plus a computed `FullName`),
+    both driver DTOs return them, `PUT` updates them, and a test pins that what the form asks for reaches a
+    column. The audit is not finished: check every request field of every command against the entity it
+    claims to fill — for each one, where does the value end up?
