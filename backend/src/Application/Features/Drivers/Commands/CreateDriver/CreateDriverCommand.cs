@@ -49,9 +49,12 @@ public class CreateDriverCommandHandler : IRequestHandler<CreateDriverCommand, l
         var organizationId = _currentUser.RequireOrganizationId();
 
         var licenseNumber = request.LicenseNumber.Trim();
+        // ToLower() instead of string.Equals(…, StringComparison.OrdinalIgnoreCase): that
+        // overload has no SQL translation, so it passes under the InMemory test provider and
+        // throws a translation error on PostgreSQL.
         if (await _context.Drivers.AnyAsync(
                 d => d.OrganizationId == organizationId
-                     && string.Equals(d.LicenseNumber, licenseNumber, StringComparison.OrdinalIgnoreCase),
+                     && d.LicenseNumber.ToLower() == licenseNumber.ToLower(),
                 cancellationToken))
             throw new Atlas.Domain.Exceptions.DomainException(
                 "DUPLICATE_LICENSE_NUMBER",
@@ -61,6 +64,10 @@ public class CreateDriverCommandHandler : IRequestHandler<CreateDriverCommand, l
         {
             EmployeeNumber = Atlas.Domain.Entities.Common.BusinessKey.Create("DRV"),
             Status = Atlas.Domain.Enums.DriverStatus.Available,
+            FirstName = request.FirstName.Trim(),
+            LastName = request.LastName.Trim(),
+            Email = request.Email.Trim(),
+            Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim(),
             LicenseNumber = request.LicenseNumber,
             LicenseClass = request.LicenseClass,
             LicenseIssuedDate = request.LicenseIssuedDate,

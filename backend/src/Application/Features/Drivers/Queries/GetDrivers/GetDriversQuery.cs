@@ -13,6 +13,11 @@ public record GetDriversQuery(
 public record DriverDto(
     long Id,
     string EmployeeNumber,
+    string FirstName,
+    string LastName,
+    string FullName,
+    string Email,
+    string? Phone,
     string Status,
     string LicenseNumber,
     string LicenseClass,
@@ -64,7 +69,9 @@ public class GetDriversQueryHandler : IRequestHandler<GetDriversQuery, DriverLis
 
         return new DriverListDto(
             drivers.Select(d => new DriverDto(
-                d.Id, d.EmployeeNumber, d.Status.ToString(),
+                d.Id, d.EmployeeNumber,
+                d.FirstName, d.LastName, d.FullName, d.Email, d.Phone,
+                d.Status.ToString(),
                 d.LicenseNumber, d.LicenseClass,
                 d.LicenseExpiryDate, d.SafetyScore, d.TotalDeliveriesCompleted)).ToList(),
             totalCount, pageNumber, pageSize);

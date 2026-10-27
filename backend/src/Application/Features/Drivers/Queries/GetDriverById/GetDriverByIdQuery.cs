@@ -9,6 +9,11 @@ public record GetDriverByIdQuery(long Id) : IRequest<DriverDetailDto>;
 public record DriverDetailDto(
     long Id,
     string EmployeeNumber,
+    string FirstName,
+    string LastName,
+    string FullName,
+    string Email,
+    string? Phone,
     string Status,
     string LicenseNumber,
     string LicenseClass,
@@ -45,7 +50,9 @@ public class GetDriverByIdQueryHandler : IRequestHandler<GetDriverByIdQuery, Dri
             throw new Atlas.Domain.Exceptions.NotFoundException("Driver", request.Id);
 
         return new DriverDetailDto(
-            driver.Id, driver.EmployeeNumber, driver.Status.ToString(),
+            driver.Id, driver.EmployeeNumber,
+            driver.FirstName, driver.LastName, driver.FullName, driver.Email, driver.Phone,
+            driver.Status.ToString(),
             driver.LicenseNumber, driver.LicenseClass,
             driver.LicenseIssuedDate, driver.LicenseExpiryDate,
             driver.DateOfBirth, driver.EmergencyContactName, driver.EmergencyContactPhone,
