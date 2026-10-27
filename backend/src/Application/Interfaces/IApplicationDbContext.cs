@@ -22,6 +22,8 @@ public interface IApplicationDbContext
     DbSet<ApplicationOrganization> Organizations { get; }
     DbSet<Customer> Customers { get; }
     DbSet<CustomerAddress> CustomerAddresses { get; }
-    
+    DbSet<DeliveryStop> DeliveryStops { get; }
+    DbSet<ApplicationUser> Users { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

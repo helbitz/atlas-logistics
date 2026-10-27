@@ -30,10 +30,11 @@ public class ExceptionHandlingMiddleware : IMiddleware
             await WriteErrorAsync(context, "CONCURRENCY_CONFLICT",
                 "This record was changed by someone else. Reload it and try again.");
         }
-        catch (Atlas.Domain.Exceptions.DomainException ex) when (ex.Code == "NO_ORGANIZATION")
+        catch (Atlas.Domain.Exceptions.DomainException ex)
+            when (ex.Code is "NO_ORGANIZATION" or "NO_USER")
         {
-            // The token authenticated but carries no tenant, so nothing can be scoped.
-            // That is an authentication problem, not a bad request.
+            // The token authenticated but carries no tenant (or no identity), so the request
+            // cannot be scoped. That is an authentication problem, not a bad request.
             _logger.LogWarning(ex, "Request without organization context: {Message}", ex.Message);
             context.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
             await WriteErrorAsync(context, ex.Code, ex.Message, ex.Errors);

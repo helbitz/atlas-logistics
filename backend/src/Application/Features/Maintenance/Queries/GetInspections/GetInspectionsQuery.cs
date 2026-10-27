@@ -23,7 +23,9 @@ public record InspectionDto(
     string InspectionType,
     bool Passed,
     DateTime InspectionDate,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    /// <summary>Shown instead of a bare vehicle id — an operator reads plates, not keys.</summary>
+    string? VehicleLicensePlate
 );
 
 public class GetInspectionsQueryHandler : IRequestHandler<GetInspectionsQuery, PagedResult<InspectionDto>>
@@ -56,7 +58,13 @@ public class GetInspectionsQueryHandler : IRequestHandler<GetInspectionsQuery, P
             .ApplyPaging(pageNumber, pageSize)
             .Select(i => new InspectionDto(
                 i.Id, i.InspectionNumber, i.VehicleId, i.DriverId, i.InspectionType,
-                i.Passed, i.InspectionDate, i.CreatedAt))
+                i.Passed, i.InspectionDate, i.CreatedAt,
+                // Correlated subquery: Inspection has no Vehicle navigation, and adding one
+                // for a display column is not worth changing the aggregate.
+                _context.Vehicles
+                    .Where(v => v.Id == i.VehicleId)
+                    .Select(v => v.LicensePlate)
+                    .FirstOrDefault()))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<InspectionDto>(items, totalCount, pageNumber, pageSize);

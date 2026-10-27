@@ -30,6 +30,8 @@ public class TestDbContext : DbContext, IApplicationDbContext
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<ApplicationOrganization> Organizations => Set<ApplicationOrganization>();
     public DbSet<CustomerAddress> CustomerAddresses => Set<CustomerAddress>();
+    public DbSet<DeliveryStop> DeliveryStops => Set<DeliveryStop>();
+    public DbSet<ApplicationUser> Users => Set<ApplicationUser>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

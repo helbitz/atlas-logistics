@@ -41,4 +41,18 @@ public static class CurrentUserServiceExtensions
 
         return orgId.Value;
     }
+
+    /// <summary>
+    /// The authenticated user id. Used by endpoints that act on the caller's own record
+    /// (profile, password) where an organization claim is irrelevant but an identity is not.
+    /// </summary>
+    public static long RequireUserId(this ICurrentUserService currentUser)
+    {
+        var userId = currentUser.UserId;
+        if (userId is null or <= 0)
+            throw new DomainException("NO_USER",
+                "The request is not associated with an authenticated user.");
+
+        return userId.Value;
+    }
 }
