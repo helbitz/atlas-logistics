@@ -51,7 +51,7 @@ public class CreateWorkOrderCommandHandler : IRequestHandler<CreateWorkOrderComm
 
         var workOrder = new Atlas.Domain.Entities.Maintenance.WorkOrder
         {
-            WorkOrderNumber = $"WO-{DateTime.UtcNow:yyyyMMdd}-{new Random().Next(10000, 99999)}",
+            WorkOrderNumber = Atlas.Domain.Entities.Common.BusinessKey.Create("WO"),
             VehicleId = request.VehicleId,
             Status = Atlas.Domain.Enums.MaintenanceStatus.Scheduled,
             MaintenanceType = request.MaintenanceType,

@@ -51,7 +51,7 @@ public class CreateDeliveryCommandHandler : IRequestHandler<CreateDeliveryComman
         if (!customerExists)
             throw new DomainException("INVALID_CUSTOMER", "Customer does not exist.");
 
-        var trackingNumber = $"DLV-{DateTime.UtcNow:yyyyMMdd}-{new Random().Next(10000, 99999)}";
+        var trackingNumber = Atlas.Domain.Entities.Common.BusinessKey.Create("DLV");
         
         var delivery = new Atlas.Domain.Entities.Dispatch.Delivery
         {

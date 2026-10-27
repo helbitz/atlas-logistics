@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Atlas.Application.Interfaces;
+using Atlas.Infrastructure.Data;
 
 namespace Atlas.Application.Tests;
 
@@ -36,4 +37,25 @@ public static class TestDb
         ctx.Database.EnsureCreated();
         return ctx;
     }
+
+    /// <summary>
+    /// The real <see cref="ApplicationDbContext"/> on InMemory, for behaviour that lives in
+    /// it rather than in handlers (audit stamping). Relational-only annotations (filtered
+    /// indexes, xmin) are ignored by the InMemory provider.
+    /// </summary>
+    public static ApplicationDbContext NewApplicationContext(Atlas.Application.Interfaces.ICurrentUserService? currentUser = null)
+        => NewApplicationContext(NewDatabaseName(), currentUser);
+
+    /// <summary>Same database name in → same database out; used to seed in one context and assert in another.</summary>
+    public static ApplicationDbContext NewApplicationContext(string databaseName, Atlas.Application.Interfaces.ICurrentUserService? currentUser = null)
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseInMemoryDatabase(databaseName: databaseName)
+            .Options;
+        var ctx = new ApplicationDbContext(options, currentUser);
+        ctx.Database.EnsureCreated();
+        return ctx;
+    }
+
+    public static string NewDatabaseName() => Guid.NewGuid().ToString();
 }

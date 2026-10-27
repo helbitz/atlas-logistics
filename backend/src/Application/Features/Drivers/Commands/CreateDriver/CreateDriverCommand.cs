@@ -59,9 +59,7 @@ public class CreateDriverCommandHandler : IRequestHandler<CreateDriverCommand, l
 
         var driver = new Atlas.Domain.Entities.Fleet.DriverProfile
         {
-            // Random.Shared: `new Random()` seeded from the clock produced identical
-            // numbers for requests in the same tick, so EmployeeNumber could collide.
-            EmployeeNumber = $"DRV-{DateTime.UtcNow:yyyyMMdd}-{Random.Shared.Next(10000, 99999)}",
+            EmployeeNumber = Atlas.Domain.Entities.Common.BusinessKey.Create("DRV"),
             Status = Atlas.Domain.Enums.DriverStatus.Available,
             LicenseNumber = request.LicenseNumber,
             LicenseClass = request.LicenseClass,

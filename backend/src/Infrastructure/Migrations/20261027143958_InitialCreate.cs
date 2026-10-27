@@ -78,6 +78,7 @@ namespace Atlas.Infrastructure.Migrations
                     PaymentTerms = table.Column<string>(type: "text", nullable: false),
                     IsActive = table.Column<bool>(type: "boolean", nullable: false),
                     OrganizationId = table.Column<long>(type: "bigint", nullable: false),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                     CreatedBy = table.Column<string>(type: "text", nullable: true),
@@ -112,6 +113,7 @@ namespace Atlas.Infrastructure.Migrations
                     RouteId = table.Column<long>(type: "bigint", nullable: true),
                     OrganizationId = table.Column<long>(type: "bigint", nullable: false),
                     CustomerId = table.Column<long>(type: "bigint", nullable: false),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                     CreatedBy = table.Column<string>(type: "text", nullable: true),
@@ -514,6 +516,7 @@ namespace Atlas.Infrastructure.Migrations
                     IsActive = table.Column<bool>(type: "boolean", nullable: false),
                     OrganizationId = table.Column<long>(type: "bigint", nullable: false),
                     ApplicationOrganizationId = table.Column<long>(type: "bigint", nullable: true),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                     CreatedBy = table.Column<string>(type: "text", nullable: true),
@@ -586,6 +589,7 @@ namespace Atlas.Infrastructure.Migrations
                     TechnicianNotes = table.Column<string>(type: "text", nullable: true),
                     OdometerAtServiceKm = table.Column<decimal>(type: "numeric", nullable: false),
                     OrganizationId = table.Column<long>(type: "bigint", nullable: false),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                     CreatedBy = table.Column<string>(type: "text", nullable: true),
@@ -741,6 +745,7 @@ namespace Atlas.Infrastructure.Migrations
                     TotalViolations = table.Column<int>(type: "integer", nullable: false),
                     PhotoUrl = table.Column<string>(type: "text", nullable: true),
                     OrganizationId = table.Column<long>(type: "bigint", nullable: false),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
                     CreatedBy = table.Column<string>(type: "text", nullable: true),
@@ -833,30 +838,98 @@ namespace Atlas.Infrastructure.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_AuditLogs_UserId",
+                name: "IX_AuditLogs_EntityType_EntityId",
                 table: "AuditLogs",
-                column: "UserId");
+                columns: new[] { "EntityType", "EntityId" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Deliveries_Status",
-                table: "Deliveries",
-                column: "Status");
+                name: "IX_AuditLogs_UserId_CreatedAt",
+                table: "AuditLogs",
+                columns: new[] { "UserId", "CreatedAt" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Deliveries_TrackingNumber",
+                name: "IX_Customers_OrganizationId",
+                table: "Customers",
+                column: "OrganizationId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Customers_OrganizationId_Email",
+                table: "Customers",
+                columns: new[] { "OrganizationId", "Email" },
+                unique: true,
+                filter: "\"IsDeleted\" = FALSE");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Deliveries_OrganizationId",
                 table: "Deliveries",
-                column: "TrackingNumber",
+                column: "OrganizationId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Deliveries_OrganizationId_Status_ScheduledDeliveryDate",
+                table: "Deliveries",
+                columns: new[] { "OrganizationId", "Status", "ScheduledDeliveryDate" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Deliveries_OrganizationId_TrackingNumber",
+                table: "Deliveries",
+                columns: new[] { "OrganizationId", "TrackingNumber" },
+                unique: true,
+                filter: "\"IsDeleted\" = FALSE");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_DeliveryStops_DeliveryId_StopSequence",
+                table: "DeliveryStops",
+                columns: new[] { "DeliveryId", "StopSequence" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_DeliveryStops_DeliveryId",
-                table: "DeliveryStops",
-                column: "DeliveryId");
+                name: "IX_DockSchedules_WarehouseId_ScheduledArrivalTime",
+                table: "DockSchedules",
+                columns: new[] { "WarehouseId", "ScheduledArrivalTime" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Drivers_OrganizationId",
+                table: "Drivers",
+                column: "OrganizationId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Drivers_OrganizationId_EmployeeNumber",
+                table: "Drivers",
+                columns: new[] { "OrganizationId", "EmployeeNumber" },
+                unique: true,
+                filter: "\"IsDeleted\" = FALSE");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Drivers_OrganizationId_LicenseNumber",
+                table: "Drivers",
+                columns: new[] { "OrganizationId", "LicenseNumber" },
+                unique: true,
+                filter: "\"IsDeleted\" = FALSE");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Drivers_UserId",
                 table: "Drivers",
                 column: "UserId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Geofences_OrganizationId",
+                table: "Geofences",
+                column: "OrganizationId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Inspections_OrganizationId",
+                table: "Inspections",
+                column: "OrganizationId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_InventoryItems_WarehouseId",
+                table: "InventoryItems",
+                column: "WarehouseId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Routes_OrganizationId",
+                table: "Routes",
+                column: "OrganizationId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_VehicleAssignments_DriverId",
@@ -869,15 +942,23 @@ namespace Atlas.Infrastructure.Migrations
                 column: "VehicleId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Vehicles_OrganizationId",
+                table: "Vehicles",
+                column: "OrganizationId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Vehicles_OrganizationId_LicensePlate",
                 table: "Vehicles",
-                columns: new[] { "OrganizationId", "LicensePlate" });
+                columns: new[] { "OrganizationId", "LicensePlate" },
+                unique: true,
+                filter: "\"IsDeleted\" = FALSE");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Vehicles_Vin",
                 table: "Vehicles",
                 column: "Vin",
-                unique: true);
+                unique: true,
+                filter: "\"IsDeleted\" = FALSE");
 
             migrationBuilder.CreateIndex(
                 name: "IX_VehicleTelemetry_VehicleId_CreatedAt",
@@ -888,6 +969,35 @@ namespace Atlas.Infrastructure.Migrations
                 name: "IX_Warehouses_ApplicationOrganizationId",
                 table: "Warehouses",
                 column: "ApplicationOrganizationId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Warehouses_OrganizationId",
+                table: "Warehouses",
+                column: "OrganizationId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Warehouses_OrganizationId_Code",
+                table: "Warehouses",
+                columns: new[] { "OrganizationId", "Code" },
+                unique: true,
+                filter: "\"IsDeleted\" = FALSE");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_WorkOrders_OrganizationId",
+                table: "WorkOrders",
+                column: "OrganizationId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_WorkOrders_OrganizationId_Status",
+                table: "WorkOrders",
+                columns: new[] { "OrganizationId", "Status" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_WorkOrders_OrganizationId_WorkOrderNumber",
+                table: "WorkOrders",
+                columns: new[] { "OrganizationId", "WorkOrderNumber" },
+                unique: true,
+                filter: "\"IsDeleted\" = FALSE");
 
             migrationBuilder.CreateIndex(
                 name: "IX_WorkOrders_VehicleId",

@@ -21,6 +21,15 @@ public class ExceptionHandlingMiddleware : IMiddleware
             context.Response.StatusCode = (int)HttpStatusCode.NotFound;
             await WriteErrorAsync(context, "NOT_FOUND", ex.Message);
         }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException ex)
+        {
+            // The row changed between read and write (xmin concurrency token). Tell the
+            // client to reload instead of pretending the write applied.
+            _logger.LogWarning(ex, "Concurrency conflict: {Message}", ex.Message);
+            context.Response.StatusCode = (int)HttpStatusCode.Conflict;
+            await WriteErrorAsync(context, "CONCURRENCY_CONFLICT",
+                "This record was changed by someone else. Reload it and try again.");
+        }
         catch (Atlas.Domain.Exceptions.DomainException ex) when (ex.Code == "NO_ORGANIZATION")
         {
             // The token authenticated but carries no tenant, so nothing can be scoped.
