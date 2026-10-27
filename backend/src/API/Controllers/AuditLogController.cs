@@ -1,6 +1,6 @@
-using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Atlas.Application;
 using Atlas.Application.Interfaces;
 using Atlas.Domain.Entities.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -9,20 +9,22 @@ namespace Atlas.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
-public class AuditLogController(ISender mediator, IApplicationDbContext context) : ControllerBase
+[Authorize(Roles = "PlatformOwner,OrganizationOwner,FleetManager")]
+public class AuditLogController(IApplicationDbContext context) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetAuditLogs([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 20)
     {
+        var (page, size) = Pagination.Clamp(pageNumber, pageSize);
+
         var query = ((IQueryable<AuditLog>)context.AuditLogs)
             .AsNoTracking()
-            .OrderByDescending(a => a.CreatedAt)
-            .Skip((pageNumber - 1) * pageSize)
-            .Take(pageSize);
+            .OrderByDescending(a => a.CreatedAt);
 
-        var items = await query.ToListAsync();
-        var totalCount = await ((IQueryable<AuditLog>)context.AuditLogs).AsNoTracking().LongCountAsync();
+        var totalCount = await query.LongCountAsync();
+        var items = await query.Skip((page - 1) * size).Take(size).ToListAsync();
+
+        var totalPages = (int)Math.Ceiling(totalCount / (double)size);
 
         return Ok(new
         {
@@ -44,11 +46,11 @@ public class AuditLogController(ISender mediator, IApplicationDbContext context)
                     a.UpdatedAt
                 }).ToList(),
                 totalCount,
-                pageNumber,
-                pageSize,
-                totalPages = (int)Math.Ceiling(totalCount / (double)pageSize),
-                hasPrevious = pageNumber > 1,
-                hasNext = pageNumber < (int)Math.Ceiling(totalCount / (double)pageSize)
+                pageNumber = page,
+                pageSize = size,
+                totalPages,
+                hasPrevious = page > 1,
+                hasNext = page < totalPages
             }
         });
     }

@@ -32,15 +32,21 @@ public record WorkOrderListDto(
 public class GetWorkOrdersQueryHandler : IRequestHandler<GetWorkOrdersQuery, WorkOrderListDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public GetWorkOrdersQueryHandler(IApplicationDbContext context)
+    public GetWorkOrdersQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<WorkOrderListDto> Handle(GetWorkOrdersQuery request, CancellationToken cancellationToken)
     {
-        var query = _context.WorkOrders.AsNoTracking().AsQueryable();
+        var organizationId = _currentUser.RequireOrganizationId();
+
+        var query = _context.WorkOrders.AsNoTracking()
+            .Where(w => w.OrganizationId == organizationId)
+            .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(request.SearchTerm))
         {
@@ -50,10 +56,11 @@ public class GetWorkOrdersQueryHandler : IRequestHandler<GetWorkOrdersQuery, Wor
 
         var totalCount = await query.CountAsync(cancellationToken);
 
+        var (pageNumber, pageSize) = Pagination.Clamp(request.PageNumber, request.PageSize);
+
         var workOrders = await query
             .OrderByDescending(w => w.CreatedAt)
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
+            .ApplyPaging(pageNumber, pageSize)
             .ToListAsync(cancellationToken);
 
         return new WorkOrderListDto(
@@ -61,6 +68,6 @@ public class GetWorkOrdersQueryHandler : IRequestHandler<GetWorkOrdersQuery, Wor
                 w.Id, w.WorkOrderNumber, w.VehicleId,
                 w.Status.ToString(), w.MaintenanceType, w.Description,
                 w.Priority, w.ScheduledDate, w.EstimatedCost)).ToList(),
-            totalCount, request.PageNumber, request.PageSize);
+            totalCount, pageNumber, pageSize);
     }
 }

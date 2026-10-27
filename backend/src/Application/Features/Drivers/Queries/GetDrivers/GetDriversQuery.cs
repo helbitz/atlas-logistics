@@ -31,15 +31,21 @@ public record DriverListDto(
 public class GetDriversQueryHandler : IRequestHandler<GetDriversQuery, DriverListDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public GetDriversQueryHandler(IApplicationDbContext context)
+    public GetDriversQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<DriverListDto> Handle(GetDriversQuery request, CancellationToken cancellationToken)
     {
-        var query = _context.Drivers.AsNoTracking().AsQueryable();
+        var organizationId = _currentUser.RequireOrganizationId();
+
+        var query = _context.Drivers.AsNoTracking()
+            .Where(d => d.OrganizationId == organizationId)
+            .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(request.SearchTerm))
         {
@@ -47,12 +53,13 @@ public class GetDriversQueryHandler : IRequestHandler<GetDriversQuery, DriverLis
             query = query.Where(d => d.EmployeeNumber.Contains(term));
         }
 
+        var (pageNumber, pageSize) = Pagination.Clamp(request.PageNumber, request.PageSize);
+
         var totalCount = await query.CountAsync(cancellationToken);
 
         var drivers = await query
             .OrderByDescending(d => d.CreatedAt)
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
+            .ApplyPaging(pageNumber, pageSize)
             .ToListAsync(cancellationToken);
 
         return new DriverListDto(
@@ -60,6 +67,6 @@ public class GetDriversQueryHandler : IRequestHandler<GetDriversQuery, DriverLis
                 d.Id, d.EmployeeNumber, d.Status.ToString(),
                 d.LicenseNumber, d.LicenseClass,
                 d.LicenseExpiryDate, d.SafetyScore, d.TotalDeliveriesCompleted)).ToList(),
-            totalCount, request.PageNumber, request.PageSize);
+            totalCount, pageNumber, pageSize);
     }
 }

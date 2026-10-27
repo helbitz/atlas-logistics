@@ -26,16 +26,20 @@ public record DriverDetailDto(
 public class GetDriverByIdQueryHandler : IRequestHandler<GetDriverByIdQuery, DriverDetailDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public GetDriverByIdQueryHandler(IApplicationDbContext context)
+    public GetDriverByIdQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<DriverDetailDto> Handle(GetDriverByIdQuery request, CancellationToken cancellationToken)
     {
+        var organizationId = _currentUser.RequireOrganizationId();
+
         var driver = await _context.Drivers.AsNoTracking()
-            .FirstOrDefaultAsync(d => d.Id == request.Id, cancellationToken);
+            .FirstOrDefaultAsync(d => d.Id == request.Id && d.OrganizationId == organizationId, cancellationToken);
 
         if (driver == null)
             throw new Atlas.Domain.Exceptions.NotFoundException("Driver", request.Id);

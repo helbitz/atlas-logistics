@@ -8,6 +8,7 @@ using Atlas.Application.Features.Drivers.Queries.GetDriverById;
 namespace Atlas.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class DriversController(ISender mediator) : ControllerBase
 {

@@ -46,13 +46,24 @@ public class IngestVehicleTelemetryValidator : AbstractValidator<IngestVehicleTe
 public class IngestVehicleTelemetryHandler : IRequestHandler<IngestVehicleTelemetryCommand, IngestTelemetryResult>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public IngestVehicleTelemetryHandler(IApplicationDbContext context) => _context = context;
+    public IngestVehicleTelemetryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
+    {
+        _context = context;
+        _currentUser = currentUser;
+    }
 
     public async Task<IngestTelemetryResult> Handle(IngestVehicleTelemetryCommand request, CancellationToken cancellationToken)
     {
-        var vehicle = await _context.Vehicles.FirstOrDefaultAsync(v => v.Id == request.VehicleId, cancellationToken)
-            ?? throw new Atlas.Domain.Exceptions.NotFoundException("Vehicle", request.VehicleId);
+        var organizationId = _currentUser.RequireOrganizationId();
+
+        // Scoped load: the caller may only ingest into a vehicle of its own organization.
+        // A foreign or unknown id is reported the same way, so ids cannot be probed.
+        // The entity stays tracked — its position is updated below.
+        var vehicle = await _context.Vehicles
+            .FirstOrDefaultAsync(v => v.Id == request.VehicleId && v.OrganizationId == organizationId, cancellationToken)
+            ?? throw new NotFoundException("Vehicle", request.VehicleId);
 
         // Persist the telemetry sample
         var telemetry = new FleetVehicleTelemetry
@@ -80,7 +91,8 @@ public class IngestVehicleTelemetryHandler : IRequestHandler<IngestVehicleTeleme
 
         return new IngestTelemetryResult(
             vehicle.Id,
-            vehicle.OrganizationId,
+            // Broadcast on the caller's organization — the one the scoped load just verified.
+            organizationId,
             request.Latitude,
             request.Longitude,
             request.SpeedKmh

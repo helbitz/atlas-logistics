@@ -10,11 +10,11 @@ using System.Linq;
 namespace Atlas.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class DashboardController(ISender mediator) : ControllerBase
 {
     [HttpGet("stats")]
-    [AllowAnonymous]
     public async Task<IActionResult> GetStats()
     {
         var stats = await mediator.Send(new GetDashboardStatsQuery());
@@ -22,7 +22,6 @@ public class DashboardController(ISender mediator) : ControllerBase
     }
 
     [HttpGet("delivery-trends")]
-    [AllowAnonymous]
     public async Task<IActionResult> GetDeliveryTrends([FromQuery] int days = 30)
     {
       var trends = await mediator.Send(new GetDeliveryTrendsQuery(days));
@@ -30,7 +29,6 @@ public class DashboardController(ISender mediator) : ControllerBase
     }
 
     [HttpGet("delivery-trends/chart")]
-    [AllowAnonymous]
     public async Task<IActionResult> GetDeliveryTrendsChart([FromQuery] int days = 30)
     {
       var trends = await mediator.Send(new GetDeliveryTrendsQuery(days));
@@ -42,7 +40,6 @@ public class DashboardController(ISender mediator) : ControllerBase
     }
 
     [HttpGet("fleet-summary")]
-    [AllowAnonymous]
     public async Task<IActionResult> GetFleetSummary()
     {
       var summary = await mediator.Send(new GetFleetSummaryQuery());
@@ -50,7 +47,6 @@ public class DashboardController(ISender mediator) : ControllerBase
     }
 
     [HttpGet("fleet-summary/chart")]
-    [AllowAnonymous]
     public async Task<IActionResult> GetFleetSummaryChart()
     {
       var summary = await mediator.Send(new GetFleetSummaryQuery());
@@ -60,7 +56,6 @@ public class DashboardController(ISender mediator) : ControllerBase
     }
 
     [HttpGet("maintenance-overview")]
-    [AllowAnonymous]
     public async Task<IActionResult> GetMaintenanceOverview()
     {
       var overview = await mediator.Send(new GetMaintenanceOverviewQuery());

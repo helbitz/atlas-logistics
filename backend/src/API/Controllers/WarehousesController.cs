@@ -9,6 +9,7 @@ using Atlas.Application.Features.Warehouses.Queries.GetWarehouseInventory;
 namespace Atlas.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class WarehousesController(ISender mediator) : ControllerBase
 {

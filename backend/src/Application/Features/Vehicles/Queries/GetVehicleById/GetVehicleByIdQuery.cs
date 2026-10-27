@@ -32,16 +32,20 @@ public record VehicleDetailDto(
 public class GetVehicleByIdQueryHandler : IRequestHandler<GetVehicleByIdQuery, VehicleDetailDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public GetVehicleByIdQueryHandler(IApplicationDbContext context)
+    public GetVehicleByIdQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<VehicleDetailDto> Handle(GetVehicleByIdQuery request, CancellationToken cancellationToken)
     {
+        var organizationId = _currentUser.RequireOrganizationId();
+
         var vehicle = await _context.Vehicles.AsNoTracking()
-            .FirstOrDefaultAsync(v => v.Id == request.Id, cancellationToken);
+            .FirstOrDefaultAsync(v => v.Id == request.Id && v.OrganizationId == organizationId, cancellationToken);
 
         if (vehicle == null)
             throw new Atlas.Domain.Exceptions.NotFoundException("Vehicle", request.Id);

@@ -12,15 +12,22 @@ public record UpdateDeliveryStatusCommand(long Id, DeliveryStatus NewStatus) : I
 public class UpdateDeliveryStatusCommandHandler : IRequestHandler<UpdateDeliveryStatusCommand>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public UpdateDeliveryStatusCommandHandler(IApplicationDbContext context)
-        => _context = context;
+    public UpdateDeliveryStatusCommandHandler(IApplicationDbContext context, ICurrentUserService currentUser)
+    {
+        _context = context;
+        _currentUser = currentUser;
+    }
 
     public async Task Handle(UpdateDeliveryStatusCommand request, CancellationToken cancellationToken)
     {
+        var organizationId = _currentUser.RequireOrganizationId();
+
+        // Cross-tenant ids resolve to the same NotFound as missing ones.
         var delivery = await _context.Deliveries
             .Include(d => d.Stops)
-            .FirstOrDefaultAsync(d => d.Id == request.Id, cancellationToken);
+            .FirstOrDefaultAsync(d => d.Id == request.Id && d.OrganizationId == organizationId, cancellationToken);
 
         if (delivery is null)
             throw new NotFoundException("Delivery", request.Id);
@@ -41,7 +48,14 @@ public class UpdateDeliveryStatusCommandHandler : IRequestHandler<UpdateDelivery
         delivery.Status = request.NewStatus;
 
         if (request.NewStatus == DeliveryStatus.Delivered)
+        {
             delivery.ActualDeliveryDate = DateTime.UtcNow;
+
+            // Finalise pending stops; the collection is tracked via the Include above,
+            // so the change is persisted by SaveChangesAsync below.
+            foreach (var stop in delivery.Stops.Where(s => s.StopStatus == "Pending"))
+                stop.StopStatus = "Delivered";
+        }
 
         if (request.NewStatus == DeliveryStatus.InTransit && delivery.ActualPickupDate is null)
             delivery.ActualPickupDate = DateTime.UtcNow;

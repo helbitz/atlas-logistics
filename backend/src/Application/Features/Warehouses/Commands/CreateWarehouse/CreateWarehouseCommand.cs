@@ -1,6 +1,8 @@
 using MediatR;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 using Atlas.Application.Interfaces;
+using Atlas.Domain.Exceptions;
 
 namespace Atlas.Application.Features.Warehouses.Commands.CreateWarehouse;
 
@@ -16,8 +18,7 @@ public record CreateWarehouseCommand(
     decimal TotalSquareMeters,
     int DockCount = 1,
     string? ContactPhone = null,
-    string? ManagerName = null,
-    long OrganizationId = 0
+    string? ManagerName = null
 ) : IRequest<long>;
 
 public class CreateWarehouseCommandValidator : AbstractValidator<CreateWarehouseCommand>
@@ -34,18 +35,33 @@ public class CreateWarehouseCommandValidator : AbstractValidator<CreateWarehouse
 public class CreateWarehouseCommandHandler : IRequestHandler<CreateWarehouseCommand, long>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public CreateWarehouseCommandHandler(IApplicationDbContext context)
+    public CreateWarehouseCommandHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<long> Handle(CreateWarehouseCommand request, CancellationToken cancellationToken)
     {
+        var organizationId = _currentUser.RequireOrganizationId();
+
+        // Codes are unique per organization, not globally: another tenant's code
+        // must neither block creation here nor leak that the code exists.
+        var code = request.Code;
+        var duplicate = await _context.Warehouses
+            .AnyAsync(w => w.OrganizationId == organizationId
+                           && w.Code.ToLower() == code.ToLower(),
+                cancellationToken);
+
+        if (duplicate)
+            throw new DomainException("DUPLICATE_CODE", "Warehouse code already exists in your organization.");
+
         var warehouse = new Atlas.Domain.Entities.Warehouse.Warehouse
         {
             Name = request.Name,
-            Code = request.Code,
+            Code = code,
             StreetAddress = request.StreetAddress,
             City = request.City,
             StateProvince = request.StateProvince,
@@ -56,7 +72,7 @@ public class CreateWarehouseCommandHandler : IRequestHandler<CreateWarehouseComm
             DockCount = request.DockCount,
             ContactPhone = request.ContactPhone,
             ManagerName = request.ManagerName,
-            OrganizationId = request.OrganizationId,
+            OrganizationId = organizationId,
         };
 
         _context.Warehouses.Add(warehouse);

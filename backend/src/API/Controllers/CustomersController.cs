@@ -8,6 +8,7 @@ using Atlas.Application.Features.Customers.Queries.GetCustomerById;
 namespace Atlas.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class CustomersController(ISender mediator) : ControllerBase
 {

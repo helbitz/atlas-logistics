@@ -1,44 +1,72 @@
+using System.Security.Claims;
 using Atlas.Application.Interfaces;
 using Atlas.Domain.Entities.Identity;
-using Atlas.Domain.Entities.Common;
 
 namespace Atlas.API.Middleware;
 
 /// <summary>
-/// ASP.NET Core middleware that writes an <see cref="AuditLog"/> entry for every
-/// mutating HTTP request (POST / PUT / PATCH / DELETE) once the response has
-/// been sent.  Uses <c>Response.OnStarting</c> so the audit record is persisted
-/// even when the action throws; the middleware itself never short-circuits the
-/// pipeline.
+/// Writes an <see cref="AuditLog"/> entry for every mutating HTTP request
+/// (POST / PUT / PATCH / DELETE) after the response has been produced.
+///
+/// Notes:
+/// * Runs <em>after</em> authentication so <c>ClaimTypes.NameIdentifier</c> is populated
+///   (the token emits <c>nameid</c>, not <c>sub</c> — reading "sub" recorded null for
+///   every request).
+/// * The audit row is written in its own dependency-injection scope so it can never flush
+///   unsaved changes left in the request's DbContext by a failed handler.
+/// * Auth endpoints are excluded: they are unauthenticated, high-volume, and auditing them
+///   gives anyone a cheap way to flood the audit table.
 /// </summary>
 public class AuditLogMiddleware
 {
+    private static readonly string[] ExcludedPathPrefixes =
+    [
+        "/api/auth",   // login / register / refresh / logout — audited by the handlers themselves if ever needed
+        "/api/health",
+        "/tracking-hub",
+    ];
+
     private readonly RequestDelegate _next;
 
     public AuditLogMiddleware(RequestDelegate next) => _next = next;
 
-    public async Task InvokeAsync(HttpContext context, IApplicationDbContext db)
+    public async Task InvokeAsync(
+        HttpContext context,
+        IServiceScopeFactory scopeFactory,
+        ILogger<AuditLogMiddleware> logger)
     {
-        // Only audit mutating methods.
-        if (HttpMethods.IsPost(context.Request.Method) ||
-            HttpMethods.IsPut(context.Request.Method) ||
-            HttpMethods.IsPatch(context.Request.Method) ||
-            HttpMethods.IsDelete(context.Request.Method))
-        {
-            var userId = context.User?.FindFirst("sub")?.Value;
-            var userAgent = context.Request.Headers.UserAgent.ToString();
-            var ipAddress = context.Connection.RemoteIpAddress?.ToString();
-            var path = context.Request.Path.Value;
-            var method = context.Request.Method;
-            var timestamp = DateTime.UtcNow;
+        var method = context.Request.Method;
+        var isMutating =
+            HttpMethods.IsPost(method) || HttpMethods.IsPut(method) ||
+            HttpMethods.IsPatch(method) || HttpMethods.IsDelete(method);
 
-            // Capture the response body so we can store it as NewValues.
-            // We only store the status code + path as a lightweight audit trail.
-            context.Response.OnStarting(() =>
+        if (!isMutating || IsExcluded(context.Request.Path.Value))
+        {
+            await _next(context);
+            return;
+        }
+
+        // Capture identity before the response completes; the principal is set by
+        // UseAuthentication, which runs before this middleware.
+        var userIdValue =
+            context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? context.User?.FindFirst("sub")?.Value;
+        var userAgent = context.Request.Headers.UserAgent.ToString();
+        var ipAddress = context.Connection.RemoteIpAddress?.ToString();
+        var path = context.Request.Path.Value;
+        var timestamp = DateTime.UtcNow;
+
+        try
+        {
+            await _next(context);
+        }
+        finally
+        {
+            try
             {
                 var entry = new AuditLog
                 {
-                    UserId = userId is not null ? Convert.ToInt64(userId) : null,
+                    UserId = long.TryParse(userIdValue, out var uid) ? uid : null,
                     Action = $"{method} {path}",
                     EntityType = "HttpEndpoint",
                     EntityId = null,
@@ -47,15 +75,23 @@ public class AuditLogMiddleware
                     IpAddress = ipAddress,
                     UserAgent = string.IsNullOrWhiteSpace(userAgent) ? null : userAgent,
                     CreatedAt = timestamp,
-                    CreatedBy = userId,
+                    CreatedBy = userIdValue,
                 };
-                db.AuditLogs.Add(entry);
-                // Fire-and-forget: best-effort audit logging.
-                _ = db.SaveChangesAsync();
-                return Task.CompletedTask;
-            });
-        }
 
-        await _next(context);
+                using var scope = scopeFactory.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+                db.AuditLogs.Add(entry);
+                await db.SaveChangesAsync(CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                // Audit failures must never turn a successful request into a 500.
+                logger.LogWarning(ex, "Failed to write audit log entry for {Method} {Path}", method, path);
+            }
+        }
     }
+
+    private static bool IsExcluded(string? path) =>
+        path is not null && ExcludedPathPrefixes.Any(p =>
+            path.StartsWith(p, StringComparison.OrdinalIgnoreCase));
 }

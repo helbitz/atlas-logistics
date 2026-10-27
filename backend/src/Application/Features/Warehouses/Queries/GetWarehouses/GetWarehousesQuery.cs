@@ -31,15 +31,21 @@ public record WarehouseListDto(
 public class GetWarehousesQueryHandler : IRequestHandler<GetWarehousesQuery, WarehouseListDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public GetWarehousesQueryHandler(IApplicationDbContext context)
+    public GetWarehousesQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<WarehouseListDto> Handle(GetWarehousesQuery request, CancellationToken cancellationToken)
     {
-        var query = _context.Warehouses.AsNoTracking().AsQueryable();
+        var organizationId = _currentUser.RequireOrganizationId();
+
+        var query = _context.Warehouses.AsNoTracking()
+            .Where(w => w.OrganizationId == organizationId)
+            .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(request.SearchTerm))
         {
@@ -49,16 +55,17 @@ public class GetWarehousesQueryHandler : IRequestHandler<GetWarehousesQuery, War
 
         var totalCount = await query.CountAsync(cancellationToken);
 
+        var (pageNumber, pageSize) = Pagination.Clamp(request.PageNumber, request.PageSize);
+
         var warehouses = await query
             .OrderByDescending(w => w.CreatedAt)
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
+            .ApplyPaging(pageNumber, pageSize)
             .ToListAsync(cancellationToken);
 
         return new WarehouseListDto(
             warehouses.Select(w => new WarehouseDto(
                 w.Id, w.Name, w.Code, w.City, w.StateProvince,
                 w.IsActive, w.TotalSquareMeters, w.DockCount)).ToList(),
-            totalCount, request.PageNumber, request.PageSize);
+            totalCount, pageNumber, pageSize);
     }
 }

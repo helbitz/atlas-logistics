@@ -43,17 +43,22 @@ public record DeliveryDetailDto(
 public class GetDeliveryByIdQueryHandler : IRequestHandler<GetDeliveryByIdQuery, DeliveryDetailDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public GetDeliveryByIdQueryHandler(IApplicationDbContext context)
+    public GetDeliveryByIdQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<DeliveryDetailDto> Handle(GetDeliveryByIdQuery request, CancellationToken cancellationToken)
     {
+        var organizationId = _currentUser.RequireOrganizationId();
+
+        // Cross-tenant ids resolve to the same NotFound as missing ones.
         var delivery = await _context.Deliveries.AsNoTracking()
             .Include(d => d.Stops)
-            .FirstOrDefaultAsync(d => d.Id == request.Id, cancellationToken);
+            .FirstOrDefaultAsync(d => d.Id == request.Id && d.OrganizationId == organizationId, cancellationToken);
 
         if (delivery == null)
             throw new Atlas.Domain.Exceptions.NotFoundException("Delivery", request.Id);

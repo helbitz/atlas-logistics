@@ -27,16 +27,21 @@ public record WarehouseDetailDto(
 public class GetWarehouseByIdQueryHandler : IRequestHandler<GetWarehouseByIdQuery, WarehouseDetailDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public GetWarehouseByIdQueryHandler(IApplicationDbContext context)
+    public GetWarehouseByIdQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<WarehouseDetailDto> Handle(GetWarehouseByIdQuery request, CancellationToken cancellationToken)
     {
+        var organizationId = _currentUser.RequireOrganizationId();
+
+        // Scoped load: a warehouse of another organization reads exactly like a missing one.
         var warehouse = await _context.Warehouses.AsNoTracking()
-            .FirstOrDefaultAsync(w => w.Id == request.Id, cancellationToken);
+            .FirstOrDefaultAsync(w => w.Id == request.Id && w.OrganizationId == organizationId, cancellationToken);
 
         if (warehouse == null)
             throw new Atlas.Domain.Exceptions.NotFoundException("Warehouse", request.Id);

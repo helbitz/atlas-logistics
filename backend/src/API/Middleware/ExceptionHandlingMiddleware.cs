@@ -21,6 +21,14 @@ public class ExceptionHandlingMiddleware : IMiddleware
             context.Response.StatusCode = (int)HttpStatusCode.NotFound;
             await WriteErrorAsync(context, "NOT_FOUND", ex.Message);
         }
+        catch (Atlas.Domain.Exceptions.DomainException ex) when (ex.Code == "NO_ORGANIZATION")
+        {
+            // The token authenticated but carries no tenant, so nothing can be scoped.
+            // That is an authentication problem, not a bad request.
+            _logger.LogWarning(ex, "Request without organization context: {Message}", ex.Message);
+            context.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
+            await WriteErrorAsync(context, ex.Code, ex.Message, ex.Errors);
+        }
         catch (Atlas.Domain.Exceptions.DomainException ex)
         {
             _logger.LogError(ex, "Domain error: {Code} - {Message}", ex.Code, ex.Message);

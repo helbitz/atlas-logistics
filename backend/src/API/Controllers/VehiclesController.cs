@@ -10,11 +10,11 @@ using Atlas.Application.Features.Vehicles.Queries.GetVehicleById;
 namespace Atlas.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class VehiclesController(ISender mediator) : ControllerBase
 {
     [HttpGet]
-    [AllowAnonymous]
     public async Task<IActionResult> GetVehicles([FromQuery] GetVehiclesQuery query)
     {
         var result = await mediator.Send(query);
@@ -22,7 +22,6 @@ public class VehiclesController(ISender mediator) : ControllerBase
     }
 
     [HttpGet("{id}")]
-    [AllowAnonymous]
     public async Task<IActionResult> GetVehicle(long id)
     {
         var vehicle = await mediator.Send(new GetVehicleByIdQuery(id));

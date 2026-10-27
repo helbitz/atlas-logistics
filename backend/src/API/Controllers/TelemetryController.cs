@@ -9,7 +9,9 @@ namespace Atlas.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "FleetManager,OrganizationOwner,PlatformOwner")]
+// Driver is included: pushing GPS from the driver app is the primary ingest path.
+// The handler verifies the vehicle belongs to the caller's organization.
+[Authorize(Roles = "Driver,FleetManager,Dispatcher,OrganizationOwner,PlatformOwner")]
 public class TelemetryController(ISender mediator, IHubContext<TrackingHub> hubContext) : ControllerBase
 {
     [HttpPost("ingest")]

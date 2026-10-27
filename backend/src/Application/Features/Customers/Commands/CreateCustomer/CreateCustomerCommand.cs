@@ -1,5 +1,6 @@
 using MediatR;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 using Atlas.Application.Interfaces;
 
 namespace Atlas.Application.Features.Customers.Commands.CreateCustomer;
@@ -14,8 +15,7 @@ public record CreateCustomerCommand(
     string StateProvince,
     string PostalCode,
     string Country = "US",
-    decimal CreditLimit = 0m,
-    long OrganizationId = 0
+    decimal CreditLimit = 0m
 ) : IRequest<long>;
 
 public class CreateCustomerCommandValidator : AbstractValidator<CreateCustomerCommand>
@@ -31,14 +31,27 @@ public class CreateCustomerCommandValidator : AbstractValidator<CreateCustomerCo
 public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerCommand, long>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public CreateCustomerCommandHandler(IApplicationDbContext context)
+    public CreateCustomerCommandHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<long> Handle(CreateCustomerCommand request, CancellationToken cancellationToken)
     {
+        var organizationId = _currentUser.RequireOrganizationId();
+
+        var email = request.Email.Trim();
+        if (await _context.Customers.AnyAsync(
+                c => c.OrganizationId == organizationId
+                     && string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase),
+                cancellationToken))
+            throw new Atlas.Domain.Exceptions.DomainException(
+                "DUPLICATE_EMAIL",
+                $"A customer with email '{email}' already exists in this organization.");
+
         var customer = new Atlas.Domain.Entities.Customer.Customer
         {
             CompanyName = request.CompanyName,
@@ -51,7 +64,7 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
             PostalCode = request.PostalCode,
             Country = request.Country,
             CreditLimit = request.CreditLimit,
-            OrganizationId = request.OrganizationId,
+            OrganizationId = organizationId,
         };
 
         _context.Customers.Add(customer);

@@ -38,17 +38,23 @@ public record DeliveryTrackDto(
 public class TrackByTrackingNumberQueryHandler : IRequestHandler<TrackByTrackingNumberQuery, DeliveryTrackDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public TrackByTrackingNumberQueryHandler(IApplicationDbContext context)
+    public TrackByTrackingNumberQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<DeliveryTrackDto> Handle(TrackByTrackingNumberQuery request, CancellationToken cancellationToken)
     {
+        var organizationId = _currentUser.RequireOrganizationId();
+
+        // Dispatch staff track within their own organization only: another tenant's
+        // tracking number is reported exactly like an unknown one.
         var delivery = await _context.Deliveries.AsNoTracking()
             .Include(d => d.Stops)
-            .FirstOrDefaultAsync(d => d.TrackingNumber == request.TrackingNumber, cancellationToken);
+            .FirstOrDefaultAsync(d => d.TrackingNumber == request.TrackingNumber && d.OrganizationId == organizationId, cancellationToken);
 
         if (delivery == null)
             throw new Atlas.Domain.Exceptions.NotFoundException($"Delivery with tracking number {request.TrackingNumber}", 0L);

@@ -24,15 +24,21 @@ public record VehicleDto(
 public class GetVehiclesQueryHandler : IRequestHandler<GetVehiclesQuery, PagedResult<VehicleDto>>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public GetVehiclesQueryHandler(IApplicationDbContext context)
+    public GetVehiclesQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<PagedResult<VehicleDto>> Handle(GetVehiclesQuery request, CancellationToken cancellationToken)
     {
-        var query = (System.Linq.IQueryable<Atlas.Domain.Entities.Fleet.Vehicle>)_context.Vehicles.AsNoTracking();
+        var organizationId = _currentUser.RequireOrganizationId();
+
+        var query = (System.Linq.IQueryable<Atlas.Domain.Entities.Fleet.Vehicle>)_context.Vehicles
+            .AsNoTracking()
+            .Where(v => v.OrganizationId == organizationId);
         
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
@@ -42,17 +48,18 @@ public class GetVehiclesQueryHandler : IRequestHandler<GetVehiclesQuery, PagedRe
                 || v.Model.ToLower().Contains(search));
         }
 
+        var (pageNumber, pageSize) = Pagination.Clamp(request.PageNumber, request.PageSize);
+
         var totalCount = await query.CountAsync(cancellationToken);
         var items = await query
             .OrderByDescending(v => v.CreatedAt)
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
+            .ApplyPaging(pageNumber, pageSize)
             .Select(v => new VehicleDto(
                 v.Id, v.LicensePlate, v.Vin, v.Make, v.Model, v.Year,
                 v.Type.ToString(), v.Status.ToString(), v.MaxWeightKg,
                 v.CurrentLatitude, v.CurrentLongitude, v.LastPositionUpdate))
             .ToListAsync(cancellationToken);
 
-        return new PagedResult<VehicleDto>(items, totalCount, request.PageNumber, request.PageSize);
+        return new PagedResult<VehicleDto>(items, totalCount, pageNumber, pageSize);
     }
 }

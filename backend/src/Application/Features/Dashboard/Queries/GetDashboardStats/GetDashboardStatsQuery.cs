@@ -22,45 +22,70 @@ public record DashboardStatsDto(
 public class GetDashboardStatsQueryHandler : IRequestHandler<GetDashboardStatsQuery, DashboardStatsDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public GetDashboardStatsQueryHandler(IApplicationDbContext context)
+    public GetDashboardStatsQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<DashboardStatsDto> Handle(GetDashboardStatsQuery request, CancellationToken cancellationToken)
     {
-        var today = DateTime.UtcNow.Date;
+        var organizationId = _currentUser.RequireOrganizationId();
+        var now = DateTime.UtcNow;
+        var today = now.Date;
 
-        long totalVehicles = await ((System.Linq.IQueryable<Atlas.Domain.Entities.Fleet.Vehicle>)_context.Vehicles).CountAsync(cancellationToken);
-        long activeVehicles = await _context.Vehicles.Where(v => v.Status == Atlas.Domain.Enums.VehicleStatus.Active).CountAsync(cancellationToken);
-        long totalDrivers = await ((System.Linq.IQueryable<Atlas.Domain.Entities.Fleet.DriverProfile>)_context.Drivers).CountAsync(cancellationToken);
-        long availableDrivers = await _context.Drivers.Where(d => d.Status == Atlas.Domain.Enums.DriverStatus.Available).CountAsync(cancellationToken);
-        long pendingDeliveries = await _context.Deliveries.Where(d => d.Status == Atlas.Domain.Enums.DeliveryStatus.Pending).CountAsync(cancellationToken);
-        long inTransitDeliveries = await _context.Deliveries.Where(d => d.Status == Atlas.Domain.Enums.DeliveryStatus.InTransit).CountAsync(cancellationToken);
-        long completedToday = await _context.Deliveries.Where(
-            d => d.Status == Atlas.Domain.Enums.DeliveryStatus.Delivered && 
-                 d.ActualDeliveryDate >= today).CountAsync(cancellationToken);
-        long overdueMaintenance = await _context.WorkOrders.Where(
-            w => w.ScheduledDate < DateTime.UtcNow && 
-                 w.Status != Atlas.Domain.Enums.MaintenanceStatus.Completed &&
-                 w.Status != Atlas.Domain.Enums.MaintenanceStatus.Cancelled).CountAsync(cancellationToken);
+        long totalVehicles = await _context.Vehicles.AsNoTracking()
+            .CountAsync(v => v.OrganizationId == organizationId, cancellationToken);
+        long activeVehicles = await _context.Vehicles.AsNoTracking()
+            .CountAsync(v => v.OrganizationId == organizationId && v.Status == Atlas.Domain.Enums.VehicleStatus.Active, cancellationToken);
+        long totalDrivers = await _context.Drivers.AsNoTracking()
+            .CountAsync(d => d.OrganizationId == organizationId, cancellationToken);
+        long availableDrivers = await _context.Drivers.AsNoTracking()
+            .CountAsync(d => d.OrganizationId == organizationId && d.Status == Atlas.Domain.Enums.DriverStatus.Available, cancellationToken);
+        long pendingDeliveries = await _context.Deliveries.AsNoTracking()
+            .CountAsync(d => d.OrganizationId == organizationId && d.Status == Atlas.Domain.Enums.DeliveryStatus.Pending, cancellationToken);
+        long inTransitDeliveries = await _context.Deliveries.AsNoTracking()
+            .CountAsync(d => d.OrganizationId == organizationId && d.Status == Atlas.Domain.Enums.DeliveryStatus.InTransit, cancellationToken);
+        long completedToday = await _context.Deliveries.AsNoTracking()
+            .CountAsync(d => d.OrganizationId == organizationId &&
+                             d.Status == Atlas.Domain.Enums.DeliveryStatus.Delivered &&
+                             d.ActualDeliveryDate >= today, cancellationToken);
+        long overdueMaintenance = await _context.WorkOrders.AsNoTracking()
+            .CountAsync(w => w.OrganizationId == organizationId &&
+                             w.ScheduledDate < now &&
+                             w.Status != Atlas.Domain.Enums.MaintenanceStatus.Completed &&
+                             w.Status != Atlas.Domain.Enums.MaintenanceStatus.Cancelled, cancellationToken);
 
-        // Average delivery time (hours) across completed deliveries that have both timestamps.
-        var completedDeliveries = await ((System.Linq.IQueryable<Atlas.Domain.Entities.Dispatch.Delivery>)_context.Deliveries)
-            .Where(d => d.Status == Atlas.Domain.Enums.DeliveryStatus.Delivered &&
-                        d.ActualPickupDate != null && d.ActualDeliveryDate != null)
+        // Completed deliveries that have both timestamps, scoped to this organization.
+        var completedQuery = _context.Deliveries.AsNoTracking()
+            .Where(d => d.OrganizationId == organizationId &&
+                        d.Status == Atlas.Domain.Enums.DeliveryStatus.Delivered &&
+                        d.ActualPickupDate != null && d.ActualDeliveryDate != null);
+
+        long completedCount = await completedQuery.CountAsync(cancellationToken);
+
+        // Average delivery time (hours). Only the two timestamps are projected out of the
+        // database (no table materialisation); the interval arithmetic is client-side
+        // because TimeSpan translation is provider dependent. Empty set yields 0.
+        var completedIntervals = await completedQuery
+            .Select(d => new { d.ActualPickupDate, d.ActualDeliveryDate })
             .ToListAsync(cancellationToken);
-        double averageDeliveryTimeHours = completedDeliveries.Count == 0
+
+        double averageDeliveryTimeHours = completedIntervals.Count == 0
             ? 0.0
-            : completedDeliveries.Average(d =>
+            : completedIntervals.Average(d =>
                 ((DateTime)d.ActualDeliveryDate! - (DateTime)d.ActualPickupDate!).TotalHours);
 
         // On-time delivery rate: completed deliveries whose actual delivery was on/before scheduled.
-        double onTimeDeliveryRate = completedDeliveries.Count == 0
+        long onTimeCount = completedCount == 0
+            ? 0L
+            : await completedQuery.CountAsync(d => d.ActualDeliveryDate <= d.ScheduledDeliveryDate, cancellationToken);
+
+        double onTimeDeliveryRate = completedCount == 0
             ? 0.0
-            : (double)completedDeliveries.Count(d => d.ActualDeliveryDate! <= d.ScheduledDeliveryDate) /
-              completedDeliveries.Count;
+            : (double)onTimeCount / completedCount;
 
         return new DashboardStatsDto(
             totalVehicles, activeVehicles, totalDrivers, availableDrivers,

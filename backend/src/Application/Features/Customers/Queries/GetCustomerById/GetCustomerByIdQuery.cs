@@ -25,16 +25,20 @@ public record CustomerDetailDto(
 public class GetCustomerByIdQueryHandler : IRequestHandler<GetCustomerByIdQuery, CustomerDetailDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public GetCustomerByIdQueryHandler(IApplicationDbContext context)
+    public GetCustomerByIdQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<CustomerDetailDto> Handle(GetCustomerByIdQuery request, CancellationToken cancellationToken)
     {
+        var organizationId = _currentUser.RequireOrganizationId();
+
         var customer = await _context.Customers.AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == request.Id, cancellationToken);
+            .FirstOrDefaultAsync(c => c.Id == request.Id && c.OrganizationId == organizationId, cancellationToken);
 
         if (customer == null)
             throw new Atlas.Domain.Exceptions.NotFoundException("Customer", request.Id);

@@ -1,5 +1,6 @@
 using MediatR;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 using Atlas.Application.Interfaces;
 
 namespace Atlas.Application.Features.Vehicles.Commands.CreateVehicle;
@@ -15,8 +16,7 @@ public record CreateVehicleCommand(
     decimal VolumeCubicMeters,
     string FuelType = "Diesel",
     decimal TankCapacityLiters = 0,
-    string? GpsDeviceId = null,
-    long OrganizationId = 0
+    string? GpsDeviceId = null
 ) : IRequest<long>;
 
 public class CreateVehicleCommandValidator : AbstractValidator<CreateVehicleCommand>
@@ -42,14 +42,27 @@ public class CreateVehicleCommandValidator : AbstractValidator<CreateVehicleComm
 public class CreateVehicleCommandHandler : IRequestHandler<CreateVehicleCommand, long>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public CreateVehicleCommandHandler(IApplicationDbContext context)
+    public CreateVehicleCommandHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<long> Handle(CreateVehicleCommand request, CancellationToken cancellationToken)
     {
+        var organizationId = _currentUser.RequireOrganizationId();
+
+        var plate = request.LicensePlate.Trim();
+        if (await _context.Vehicles.AnyAsync(
+                v => v.OrganizationId == organizationId
+                     && string.Equals(v.LicensePlate, plate, StringComparison.OrdinalIgnoreCase),
+                cancellationToken))
+            throw new Atlas.Domain.Exceptions.DomainException(
+                "DUPLICATE_LICENSE_PLATE",
+                $"A vehicle with license plate '{plate}' already exists in this organization.");
+
         var vehicle = new Atlas.Domain.Entities.Fleet.Vehicle
         {
             LicensePlate = request.LicensePlate,
@@ -63,7 +76,7 @@ public class CreateVehicleCommandHandler : IRequestHandler<CreateVehicleCommand,
             FuelType = request.FuelType,
             TankCapacityLiters = request.TankCapacityLiters,
             GpsDeviceId = request.GpsDeviceId,
-            OrganizationId = request.OrganizationId,
+            OrganizationId = organizationId,
         };
 
         _context.Vehicles.Add(vehicle);

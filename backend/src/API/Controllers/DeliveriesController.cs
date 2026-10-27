@@ -11,11 +11,11 @@ using Atlas.Domain.Enums;
 namespace Atlas.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class DeliveriesController(ISender mediator) : ControllerBase
 {
     [HttpGet]
-    [AllowAnonymous]
     public async Task<IActionResult> GetDeliveries([FromQuery] GetDeliveriesQuery query)
     {
         var result = await mediator.Send(query);
@@ -24,7 +24,6 @@ public class DeliveriesController(ISender mediator) : ControllerBase
 
     // Specific route must come BEFORE parameterized route to avoid being shadowed by {id}
     [HttpGet("tracking/{trackingNumber}")]
-    [AllowAnonymous]
     public async Task<IActionResult> Track(string trackingNumber)
     {
         var delivery = await mediator.Send(new TrackByTrackingNumberQuery(trackingNumber));
@@ -32,7 +31,6 @@ public class DeliveriesController(ISender mediator) : ControllerBase
     }
 
     [HttpGet("{id}")]
-    [AllowAnonymous]
     public async Task<IActionResult> GetDelivery(long id)
     {
         var delivery = await mediator.Send(new GetDeliveryByIdQuery(id));

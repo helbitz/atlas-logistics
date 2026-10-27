@@ -7,10 +7,12 @@ using Atlas.Application.Features.Maintenance.Queries.GetWorkOrders;
 namespace Atlas.API.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Driver,FleetManager,Dispatcher,OrganizationOwner,PlatformOwner")]
 [Route("api/[controller]")]
 public class MaintenanceController(ISender mediator) : ControllerBase
 {
     [HttpGet]
+    [Authorize]
     public async Task<IActionResult> GetWorkOrders([FromQuery] GetWorkOrdersQuery query)
     {
         var result = await mediator.Send(query);
@@ -18,10 +20,9 @@ public class MaintenanceController(ISender mediator) : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "FleetManager,OrganizationOwner,PlatformOwner")]
     public async Task<IActionResult> CreateWorkOrder([FromBody] CreateWorkOrderCommand command)
     {
         var id = await mediator.Send(command);
-        return Ok(new { success = true, workOrderId = id });
+        return CreatedAtAction(nameof(GetWorkOrders), new { }, new { success = true, workOrderId = id });
     }
 }

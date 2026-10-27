@@ -30,15 +30,21 @@ public record CustomerListDto(
 public class GetCustomersQueryHandler : IRequestHandler<GetCustomersQuery, CustomerListDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUser;
 
-    public GetCustomersQueryHandler(IApplicationDbContext context)
+    public GetCustomersQueryHandler(IApplicationDbContext context, ICurrentUserService currentUser)
     {
         _context = context;
+        _currentUser = currentUser;
     }
 
     public async Task<CustomerListDto> Handle(GetCustomersQuery request, CancellationToken cancellationToken)
     {
-        var query = _context.Customers.AsNoTracking().AsQueryable();
+        var organizationId = _currentUser.RequireOrganizationId();
+
+        var query = _context.Customers.AsNoTracking()
+            .Where(c => c.OrganizationId == organizationId)
+            .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(request.SearchTerm))
         {
@@ -46,18 +52,19 @@ public class GetCustomersQueryHandler : IRequestHandler<GetCustomersQuery, Custo
             query = query.Where(c => c.CompanyName.Contains(term) || c.Email.Contains(term));
         }
 
+        var (pageNumber, pageSize) = Pagination.Clamp(request.PageNumber, request.PageSize);
+
         var totalCount = await query.CountAsync(cancellationToken);
 
         var customers = await query
             .OrderByDescending(c => c.CreatedAt)
-            .Skip((request.PageNumber - 1) * request.PageSize)
-            .Take(request.PageSize)
+            .ApplyPaging(pageNumber, pageSize)
             .ToListAsync(cancellationToken);
 
         return new CustomerListDto(
             customers.Select(c => new CustomerDto(
                 c.Id, c.CompanyName, c.ContactPerson ?? "", c.Email, c.Phone,
                 c.IsActive, c.CreditLimit)).ToList(),
-            totalCount, request.PageNumber, request.PageSize);
+            totalCount, pageNumber, pageSize);
     }
 }
