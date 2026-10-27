@@ -1,4 +1,58 @@
 <div class="page">
-  <div class="page-header"><h1>Inspections</h1></div>
-  <mat-card style="padding:24px!important;"><p>No inspections recorded yet.</p></mat-card>
+  <div class="page-header">
+    <h1>Inspections</h1>
+    <p class="subtitle">Vehicle inspection records for your organisation.</p>
+  </div>
+
+  <mat-card style="padding:24px!important;">
+    @if (loading()) {
+      <mat-spinner diameter="28"></mat-spinner>
+    } @else if (failed()) {
+      <p style="margin:0 0 12px;color:#b91c1c;">Could not load inspections from the server.</p>
+      <button mat-stroked-button color="primary" (click)="load()">Try again</button>
+    } @else if (!inspections().length) {
+      <p style="margin:0;">No inspections have been recorded yet.</p>
+      <p style="margin:8px 0 0;color:#666;font-size:13px;">
+        Inspections are created by the workshop process; there is no form for them in this app yet.
+      </p>
+    } @else {
+      <table mat-table [dataSource]="inspections()" class="data-table">
+        <ng-container matColumnDef="number">
+          <th mat-header-cell *matHeaderCellDef>Number</th>
+          <td mat-cell *matCellDef="let i">{{ i.inspectionNumber }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="vehicle">
+          <th mat-header-cell *matHeaderCellDef>Vehicle</th>
+          <td mat-cell *matCellDef="let i">{{ i.vehicleLicensePlate ?? 'Vehicle #' + i.vehicleId }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="type">
+          <th mat-header-cell *matHeaderCellDef>Type</th>
+          <td mat-cell *matCellDef="let i">{{ i.inspectionType }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="date">
+          <th mat-header-cell *matHeaderCellDef>Date</th>
+          <td mat-cell *matCellDef="let i">{{ date(i.inspectionDate) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="result">
+          <th mat-header-cell *matHeaderCellDef>Result</th>
+          <td mat-cell *matCellDef="let i">
+            <mat-chip [style.background]="i.passed ? '#dcfce7' : '#fee2e2'" [style.color]="i.passed ? '#166534' : '#b91c1c'">
+              {{ i.passed ? 'Passed' : 'Failed' }}
+            </mat-chip>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+      </table>
+
+      <p style="margin:12px 0 0;color:#666;font-size:13px;">
+        Showing {{ inspections().length }} of {{ totalCount() }}.
+      </p>
+    }
+  </mat-card>
 </div>

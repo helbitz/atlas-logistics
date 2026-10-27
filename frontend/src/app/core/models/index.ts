@@ -11,6 +11,13 @@ export interface User {
   organizationId: number;
 }
 
+/// Self-service profile as returned by GET/PUT /api/users/me.
+export interface UserProfile extends User {
+  preferredLanguage?: string | null;
+  timeZone?: string | null;
+  isActive: boolean;
+}
+
 export interface Vehicle {
   id: number;
   licensePlate: string;

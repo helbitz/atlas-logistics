@@ -1,59 +1,41 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatTableModule } from '@angular/material/table';
-import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { AuthService } from '../../core/services/auth.service';
-import { User } from '../../core/models';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTableModule } from '@angular/material/table';
+import { ProfileService } from '../../core/services/profile.service';
+import { UserProfile } from '../../core/models';
+import { PreviewNoticeComponent } from '../../shared/components/preview-notice.component';
 
-interface UserRow extends User {
-  isActive: boolean;
-}
-
+/**
+ * There is no users API: no list, no invite, no role change, no deactivation. Rather than
+ * render buttons that mutate an array in memory and announce success, this page shows the
+ * one account the API can describe — the caller — and states what is missing.
+ */
 @Component({
   selector: 'app-user-management',
-  imports: [CommonModule, MatButtonModule, MatCardModule, MatTableModule, MatIconModule, MatChipsModule, MatDialogModule],
+  imports: [CommonModule, MatCardModule, MatTableModule, MatChipsModule, MatProgressSpinnerModule, PreviewNoticeComponent],
   templateUrl: './user-management.component.html',
 })
 export class UserManagementComponent implements OnInit {
-  users: UserRow[] = [];
-  displayedColumns = ['name', 'email', 'role', 'status', 'actions'];
+  private readonly profileService = inject(ProfileService);
 
-  constructor(public auth: AuthService, private dialog: MatDialog) {}
+  protected readonly rows = signal<UserProfile[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly failed = signal(false);
+  protected readonly displayedColumns = ['name', 'email', 'role', 'status'];
 
   ngOnInit(): void {
-    const current = this.auth.user();
-    this.users = current
-      ? [
-          {
-            id: current.id,
-            firstName: current.firstName,
-            lastName: current.lastName,
-            fullName: current.fullName,
-            email: current.email,
-            phoneNumber: current.phoneNumber,
-            profilePictureUrl: current.profilePictureUrl,
-            roles: current.roles,
-            organizationId: current.organizationId,
-            isActive: true,
-          },
-        ]
-      : [];
-  }
-
-  toggleStatus(user: UserRow): void {
-    user.isActive = !user.isActive;
-    alert(`${user.fullName} is now ${user.isActive ? 'active' : 'inactive'}.`);
-  }
-
-  editRoles(user: UserRow): void {
-    const next = prompt('Enter comma-separated roles:', user.roles.join(','));
-    if (next !== null) {
-      user.roles = next.split(',').map(s => s.trim()).filter(Boolean);
-      alert('Roles updated locally.');
-    }
+    this.profileService.me().subscribe({
+      next: profile => {
+        this.rows.set([profile]);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.failed.set(true);
+        this.loading.set(false);
+      },
+    });
   }
 }

@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { firstValueFrom, of } from 'rxjs';
 import { catchError } from 'rxjs';
-import type { User, AuthResponse } from '../models';
+import type { User, AuthResponse, UserProfile } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -48,6 +48,11 @@ export class AuthService {
       if (r) localStorage.setItem('atlas_refresh_token', r);
       else localStorage.removeItem('atlas_refresh_token');
     });
+
+    // The copy in localStorage is a snapshot from the last session; re-read the account so
+    // a renamed user or a changed role shows up without signing out. Failures are ignored:
+    // the cached copy is good enough to render the shell.
+    if (storedToken) void this.loadProfile();
   }
 
   async login(email: string, password: string): Promise<boolean> {
@@ -74,6 +79,9 @@ export class AuthService {
         };
         localStorage.setItem('atlas_user', JSON.stringify(user));
         this._user.set(user);
+        // The login payload only carries a display name and a role string; pull the real
+        // account (first/last name, email, phone) before rendering the shell.
+        await this.loadProfile();
         await this.router.navigate(['/dashboard']);
         return true;
       }
@@ -165,5 +173,38 @@ export class AuthService {
   /** True when a refresh token is held — the interceptor uses this to avoid a doomed refresh. */
   hasRefreshToken(): boolean {
     return !!this._refreshToken();
+  }
+
+  /** Replace the cached account after a server-side write (profile save) so the UI agrees with the API. */
+  patchUser(user: User): void {
+    this._user.set(user);
+  }
+
+  /**
+   * Read the signed-in account from the API. Non-fatal by design: an expired or
+   * pre-existing token must not lock anybody out of the shell they could already load.
+   */
+  async loadProfile(): Promise<void> {
+    if (!this._token()) return;
+    try {
+      const res = await firstValueFrom(
+        this.http.get<{ success: boolean; data: UserProfile }>('/api/users/me').pipe(catchError(() => of(null))),
+      );
+      const profile = res?.data;
+      if (!profile) return;
+      this._user.set({
+        id: profile.id,
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        fullName: profile.fullName,
+        email: profile.email,
+        phoneNumber: profile.phoneNumber ?? undefined,
+        profilePictureUrl: profile.profilePictureUrl ?? undefined,
+        roles: profile.roles ?? [],
+        organizationId: profile.organizationId ?? 0,
+      });
+    } catch {
+      // keep whatever is cached
+    }
   }
 }

@@ -9,7 +9,9 @@
         <h3>{{ report.icon }}</h3>
         <h4>{{ report.title }}</h4>
         <p>{{ report.description }}</p>
-        <button mat-button color="primary">Generate Report</button>
+        <!-- No "Generate Report" button: there is no report endpoint behind any of these.
+             A button that does nothing reads as a bug; the charts below are real data. -->
+        <p class="planned">Planned — no report generator exists yet</p>
       </mat-card>
     }
   </div>
