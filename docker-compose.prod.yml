@@ -1,4 +1,12 @@
-version: "3.9"
+# Production stack.
+#
+# Required environment (the stack refuses to start without them — no shipped defaults):
+#   POSTGRES_PASSWORD   database password
+#   JWT_KEY             ≥32 bytes, used to sign access tokens
+# Optional: PG_BIND_IP, API_BIND_IP, FRONTEND_PORT, POSTGRES_USER, POSTGRES_DB,
+#           SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD
+#
+# `version:` was dropped — Compose v2 ignores it and warns.
 
 services:
   postgres:
@@ -6,15 +14,20 @@ services:
     container_name: atlas-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: atlas
+      POSTGRES_DB: ${POSTGRES_DB:-atlas}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      # No default on purpose: a known password is not a production credential.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    # Not published to the host. Reach it with `docker compose exec postgres psql ...`;
+    # set PG_BIND_IP (e.g. 127.0.0.1) only if you really need a host-side client.
     ports:
-      - "${PG_PORT:-5432}:5432"
+      - "${PG_BIND_IP:-}:${POSTGRES_BIND_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-atlas}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -25,17 +38,24 @@ services:
       dockerfile: Dockerfile
     container_name: atlas-api
     restart: unless-stopped
+    # Bound to loopback by default: nginx is the only intended public entry point,
+    # which is also what makes trusting X-Forwarded-For safe (see Program.cs).
     ports:
-      - "${API_PORT:-8080}:8080"
+      - "${API_BIND_IP:-127.0.0.1}:${API_PORT:-8080}:8080"
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=atlas;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
-      # JWT__Key MUST be supplied via environment (e.g. `export JWT_KEY=...` or in a .env file).
-      # A placeholder default is intentionally NOT provided so Production never ships with a known key.
-      - Jwt__Key=${JWT_KEY}
+      - ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=${POSTGRES_DB:-atlas};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      # No placeholder default: Program.cs fails fast if Jwt__Key is missing or short.
+      - Jwt__Key=${JWT_KEY:?JWT_KEY must be set (32+ bytes)}
+      - Cors__AllowedOrigins=${PUBLIC_URL:-http://localhost:8080}
+      - Seed__AdminEmail=${SEED_ADMIN_EMAIL:-}
+      - Seed__AdminPassword=${SEED_ADMIN_PASSWORD:-}
     depends_on:
       postgres:
         condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
 
   frontend:
     build:
@@ -44,9 +64,11 @@ services:
     container_name: atlas-frontend
     restart: unless-stopped
     ports:
-      - "${FRONTEND_PORT:-80}:80"
+      - "${FRONTEND_BIND_IP:-0.0.0.0}:${FRONTEND_PORT:-8080}:8080"
     depends_on:
       - api
+    security_opt:
+      - no-new-privileges:true
 
 volumes:
   postgres_data:

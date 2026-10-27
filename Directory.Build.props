@@ -1,0 +1,17 @@
+<Project>
+
+  <PropertyGroup>
+    <!--
+      The solution built with ~20 warnings that nobody looked at (nullable reference
+      issues mostly). Release builds — CI and dotnet publish — now fail on any warning so
+      regressions surface in the pipeline instead of in production. Debug stays permissive
+      for fast inner-loop iteration.
+    -->
+    <TreatWarningsAsErrors Condition="'$(Configuration)' == 'Release'">true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>NU1903,NU1902,NU1901,NU1900</WarningsNotAsErrors>
+    <!-- NuGet audit: report vulnerable transitive packages during restore. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>direct</NuGetAuditMode>
+  </PropertyGroup>
+
+</Project>

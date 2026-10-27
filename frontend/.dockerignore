@@ -1,0 +1,25 @@
+# --- Angular / Node -------------------------------------------------------------
+node_modules
+dist
+.angular
+npm-debug.log*
+coverage
+# Host platform binaries must never leak into a Linux image (esbuild/rollup/lmdb
+# resolve OS-specific natives from node_modules; a Windows node_modules breaks the build).
+**/*.node
+.eslintcache
+
+# --- Git / editor ----------------------------------------------------------------
+.git
+.gitignore
+.editorconfig
+.prettierrc
+.vscode
+.idea
+*.tsbuildinfo
+
+# --- Runtime / secrets -----------------------------------------------------------
+.env
+.env.*
+!.env.example
+build-log.txt

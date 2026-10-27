@@ -1,0 +1,32 @@
+# --- .NET build output -----------------------------------------------------------
+bin/
+obj/
+publish/
+*.user
+*.suo
+
+# --- IDE / git -------------------------------------------------------------------
+.vs/
+.idea/
+.git
+.gitignore
+.editorconfig
+.vscode
+
+# --- Local runtime data ----------------------------------------------------------
+# A SQLite file or a committed .env must never end up in a container image.
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+appsettings.Secrets.json
+
+# --- Frontend (served by nginx, copied in only where needed) ---------------------
+# wwwroot is produced by scripts/copy-spa.* on demand.
+src/API/wwwroot/
+
+# --- Tests -----------------------------------------------------------------------
+tests/
