@@ -4,25 +4,30 @@ using Atlas.Infrastructure.Data;
 
 namespace Atlas.Infrastructure;
 
+/// <summary>
+/// Design-time factory for <c>dotnet ef</c>. PostgreSQL is the only supported provider —
+/// see ASSESSMENT.md §9 — so migrations are always generated for Npgsql.
+/// </summary>
 public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<ApplicationDbContext>
 {
     public ApplicationDbContext CreateDbContext(string[] args)
     {
+        // Keep design-time column types identical to runtime (see Program.cs): DateTime
+        // maps to `timestamp without time zone` holding UTC values.
+        AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+
         var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
+            ?? Environment.GetEnvironmentVariable("ConnectionStrings:DefaultConnection")
             ?? "Host=localhost;Port=5432;Database=atlas;Username=postgres;Password=postgres";
 
-        // Design-time factory supports both PostgreSQL (primary) and SQLite (local dev).
-        // When the connection string starts with "Data Source=" we use SQLite so that
-        // local dev machines without PostgreSQL can still run migrations.
-        var optionsBuilder = new DbContextOptionsBuilder<ApplicationDbContext>();
-        if (connectionString.StartsWith("Data Source=", StringComparison.OrdinalIgnoreCase))
-        {
-            optionsBuilder.UseSqlite(connectionString);
-        }
-        else
-        {
-            optionsBuilder.UseNpgsql(connectionString);
-        }
+        if (connectionString.StartsWith("Data Source", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(
+                "PostgreSQL is the only supported EF Core provider. Set ConnectionStrings__DefaultConnection " +
+                "to a Postgres connection string (`docker compose up -d postgres` starts one).");
+
+        var optionsBuilder = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseNpgsql(connectionString);
+
         return new ApplicationDbContext(optionsBuilder.Options);
     }
 }
