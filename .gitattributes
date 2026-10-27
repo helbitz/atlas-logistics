@@ -1,0 +1,32 @@
+# Line-ending policy.
+#
+# Files are stored with LF and checked out verbatim. Without this, a Windows clone with
+# core.autocrlf=true rewrites shell scripts to CRLF, and `bash scripts/start-backend.sh`
+# then fails with "bad interpreter: /usr/bin/env bash^M" (and the same inside Docker).
+* text=auto eol=lf
+
+*.sh        text eol=lf
+*.bash      text eol=lf
+*.bat       text eol=crlf
+*.cmd       text eol=crlf
+*.ps1       text eol=crlf
+
+# Never normalize these.
+*.png     binary
+*.jpg     binary
+*.gif     binary
+*.ico     binary
+*.woff    binary
+*.woff2   binary
+*.ttf     binary
+*.db      binary
+*.pdf     binary
+*.dll     binary
+*.exe     binary
+
+# Diff helpers.
+*.cs     diff=csharp
+*.json   text
+*.yml    text
+*.yaml   text
+*.md     text
