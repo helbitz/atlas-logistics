@@ -55,18 +55,33 @@ public class CreateVehicleCommandHandler : IRequestHandler<CreateVehicleCommand,
         var organizationId = _currentUser.RequireOrganizationId();
 
         var plate = request.LicensePlate.Trim();
+        // ToLower() on both sides, not string.Equals(..., StringComparison): EF Core cannot
+        // translate the three-argument overload, so on PostgreSQL the first version throws a
+        // translation error at runtime — the InMemory provider used by the tests evaluates it
+        // in memory and never notices.
         if (await _context.Vehicles.AnyAsync(
                 v => v.OrganizationId == organizationId
-                     && string.Equals(v.LicensePlate, plate, StringComparison.OrdinalIgnoreCase),
+                     && v.LicensePlate.ToLower() == plate.ToLower(),
                 cancellationToken))
             throw new Atlas.Domain.Exceptions.DomainException(
                 "DUPLICATE_LICENSE_PLATE",
                 $"A vehicle with license plate '{plate}' already exists in this organization.");
 
+        // VIN is unique across the whole installation (a VIN is manufactured unique), unlike
+        // the plate, which is unique per organization. Same ToLower() comparison as the plate:
+        // the VIN check must stay case-insensitive, or re-registering "1hgcm…" slips past a
+        // stored "1HGCM…" and only the database index catches it (as a 500).
+        var vin = request.Vin.Trim();
+        if (await _context.Vehicles.AnyAsync(
+                v => v.Vin.ToLower() == vin.ToLower(), cancellationToken))
+            throw new Atlas.Domain.Exceptions.DomainException(
+                "DUPLICATE_VIN",
+                $"A vehicle with VIN '{vin}' is already registered.");
+
         var vehicle = new Atlas.Domain.Entities.Fleet.Vehicle
         {
-            LicensePlate = request.LicensePlate,
-            Vin = request.Vin,
+            LicensePlate = plate,
+            Vin = vin,
             Make = request.Make,
             Model = request.Model,
             Year = request.Year,

@@ -44,9 +44,12 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
         var organizationId = _currentUser.RequireOrganizationId();
 
         var email = request.Email.Trim();
+        // ToLower() rather than string.Equals(…, StringComparison.OrdinalIgnoreCase): the
+        // three-argument overload has no SQL translation, so it works under the InMemory test
+        // provider and throws at runtime on PostgreSQL.
         if (await _context.Customers.AnyAsync(
                 c => c.OrganizationId == organizationId
-                     && string.Equals(c.Email, email, StringComparison.OrdinalIgnoreCase),
+                     && c.Email.ToLower() == email.ToLower(),
                 cancellationToken))
             throw new Atlas.Domain.Exceptions.DomainException(
                 "DUPLICATE_EMAIL",
@@ -56,7 +59,7 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
         {
             CompanyName = request.CompanyName,
             ContactPerson = request.ContactPerson,
-            Email = request.Email,
+            Email = email,
             Phone = request.Phone,
             StreetAddress = request.StreetAddress,
             City = request.City,

@@ -68,8 +68,38 @@ public class UpdateVehicleCommandHandler : IRequestHandler<UpdateVehicleCommand,
         if (vehicle == null || vehicle.IsDeleted)
             throw new Atlas.Domain.Exceptions.NotFoundException("Vehicle", request.Id);
 
-        if (!string.IsNullOrEmpty(request.LicensePlate)) vehicle.LicensePlate = request.LicensePlate;
-        if (!string.IsNullOrEmpty(request.Vin)) vehicle.Vin = request.Vin;
+        // Uniqueness is enforced in the database, but the database says "unique violation"
+        // while the operator needs "that plate belongs to another vehicle". Checking here
+        // turns the collision into a 400 with a usable message; the index still catches the
+        // two-requests-at-once race. Comparisons use ToLower() because EF Core cannot
+        // translate string.Equals(…, StringComparison) to SQL.
+        if (!string.IsNullOrWhiteSpace(request.LicensePlate))
+        {
+            var plate = request.LicensePlate.Trim();
+            if (!string.Equals(plate, vehicle.LicensePlate, StringComparison.OrdinalIgnoreCase) &&
+                await _context.Vehicles.AnyAsync(
+                    v => v.Id != vehicle.Id
+                         && v.OrganizationId == organizationId
+                         && v.LicensePlate.ToLower() == plate.ToLower(),
+                    cancellationToken))
+                throw new Atlas.Domain.Exceptions.DomainException(
+                    "DUPLICATE_LICENSE_PLATE",
+                    $"A vehicle with license plate '{plate}' already exists in this organization.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Vin))
+        {
+            var vin = request.Vin.Trim();
+            if (!string.Equals(vin, vehicle.Vin, StringComparison.OrdinalIgnoreCase) &&
+                await _context.Vehicles.AnyAsync(
+                    v => v.Id != vehicle.Id && v.Vin.ToLower() == vin.ToLower(), cancellationToken))
+                throw new Atlas.Domain.Exceptions.DomainException(
+                    "DUPLICATE_VIN",
+                    $"A vehicle with VIN '{vin}' is already registered.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.LicensePlate)) vehicle.LicensePlate = request.LicensePlate.Trim();
+        if (!string.IsNullOrWhiteSpace(request.Vin)) vehicle.Vin = request.Vin.Trim();
         if (!string.IsNullOrEmpty(request.Make)) vehicle.Make = request.Make;
         if (!string.IsNullOrEmpty(request.Model)) vehicle.Model = request.Model;
         if (request.Year.HasValue) vehicle.Year = request.Year.Value;
