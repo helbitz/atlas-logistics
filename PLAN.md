@@ -1,5 +1,13 @@
 # Atlas — Repo Overview & Plan
 
+> **Read with care (2026-10-27).** Several "Completed"/"wired" lines below describe UI that
+> talks to the API but does nothing the backend can act on: the user-management page
+> toggles state in the browser only (no users API exists), settings are localStorage-only,
+> and notifications/inspections/reports pages are placeholders. `ASSESSMENT.md` holds the
+> audited page-by-page status. The "Running" block at the bottom was also wrong about the
+> dev proxy and EF provider — README is now the source of truth for setup.
+
+
 ## What this is
 Atlas — a cloud-native logistics & fleet management SaaS. Backend is .NET 9 Clean Architecture
 (Domain / Application / Infrastructure / API) using MediatR, EF Core, ASP.NET Identity + JWT,
@@ -68,17 +76,14 @@ frontend/src/features   auth, dashboard, fleet, drivers, dispatch, tracking, mai
 - Mobile-responsive map view.
 
 ## Running
-```bash
-# Backend
-cd backend
-dotnet restore
-dotnet ef database update --project src/Infrastructure --startup-project src/API
-dotnet run --project src/API
+See **README.md** — it is kept current. Short version:
 
-# Frontend
-cd frontend
-npm install
-npm run build        # compiles successfully (exit 0)
-ng serve --port 4200  # dev server
+```bash
+docker compose up -d postgres
+./scripts/start-backend.sh          # or .\scripts\start-backend.ps1
+./scripts/start-frontend.sh         # ng serve + proxy.conf.json (required for /api)
 ```
-Default: admin@atlas.com / Admin123!
+
+`dotnet ef database update` is not needed for day-to-day work: migrations apply at startup.
+Default dev credentials are Development-only (`admin@atlas.com` / `Admin123!`); outside
+Development seeding requires `Seed__AdminPassword` and refuses to guess one.

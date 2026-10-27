@@ -25,9 +25,8 @@ Atlas/
 |-------|-----------|
 | Frontend | Angular 22, Material Design, Signal-based state, Leaflet maps |
 | Backend | .NET 9, Clean Architecture, CQRS (MediatR), EF Core |
-| Database | PostgreSQL 17 |
-| Cache/Queue | Redis 7 |
-| Real-time | SignalR (WebSocket) |
+| Database | PostgreSQL 17 — the only supported EF Core provider |
+| Real-time | SignalR (WebSocket), org-scoped groups on `/tracking-hub` |
 | Auth | JWT Bearer + ASP.NET Identity |
 | Containerization | Docker + Docker Compose |
 
@@ -35,40 +34,73 @@ Atlas/
 
 ### Prerequisites
 - .NET 9 SDK
-- Node.js 20+ / npm
-- Docker & Docker Compose
+- Node.js 22+ / npm (Angular 22 requires ^20.19 || ^22.12 || ^24)
+- Docker & Docker Compose (for PostgreSQL)
 - PostgreSQL 17 (or use Docker)
 
-### 1. Start Infrastructure
+> Install dependencies with `npm ci` (not `npm install`) and never share a
+> `node_modules` directory between operating systems — esbuild, rollup and lmdb resolve
+> platform-specific native binaries at install time, so a Linux `node_modules` fails on
+> Windows with "The package @esbuild/win32-x64 could not be found".
+
+### 1. Start infrastructure
 
 ```bash
-docker compose up -d postgres redis
+# There is no Redis service in the compose files (nothing in the code uses Redis yet).
+docker compose up -d postgres
 ```
 
-### 2. Run Backend
+### 2. Run the backend
 
 ```bash
 cd backend
 dotnet restore
-dotnet ef database update --project src/Infrastructure --startup-project src/API
 dotnet run --project src/API
-# API runs on http://localhost:8080
+# API on http://localhost:8080 — migrations apply automatically at startup.
 ```
 
-### 3. Run Frontend
+**PostgreSQL is the only supported EF Core provider.** The startup fails fast if
+`ConnectionStrings__DefaultConnection` is missing or still the committed placeholder, and
+`Database__Provider` accepts only `Postgres`. Migrations
+(`backend/src/Infrastructure/Migrations/…_InitialCreate`) are generated for Npgsql —
+create new ones the same way:
+
+```bash
+dotnet ef migrations add <Name> --project src/Infrastructure --startup-project src/Infrastructure
+```
+
+`DateTime` columns are `timestamp without time zone` holding UTC values (Npgsql legacy
+timestamp behaviour, enabled in `Program.cs` and the design-time factory) so date-only
+JSON from the Angular forms does not become a 500.
+
+Environment variables override `appsettings.json` (see `.env.example`). In Development a
+`PlatformOwner` is seeded as `admin@atlas.com` / `Admin123!` — **Development only**: outside
+it, seeding needs `Seed__AdminPassword` and otherwise refuses to run, so no host ever
+starts with a known operator password.
+
+### 3. Run the frontend
 
 ```bash
 cd frontend
-npm install
-ng serve --port 4200
-# App runs on http://localhost:4200
+npm ci
+npx ng serve --proxy-config proxy.conf.json
+# App on http://localhost:4200, with /api and /tracking-hub proxied to :8080
 ```
 
-### Default Credentials
+Without `--proxy-config` every API call 404s, because the dev server has no knowledge of
+the backend. `./scripts/start-backend.ps1` / `start-frontend.ps1` (or the `.sh` twins) do
+both steps from any directory.
 
-| Email | Password | Role |
-|-------|----------|------|
-| admin@atlas.com | Admin123! | PlatformOwner |
+### Ports
+
+| Service | URL | Notes |
+|---------|-----|-------|
+| API | http://localhost:8080 | Swagger UI at `/swagger` (Development only) |
+| Health check | http://localhost:8080/health | anonymous, used by the Docker HEALTHCHECK |
+| SignalR hub | ws://localhost:8080/tracking-hub | JWT via `access_token` query or header |
+| Frontend (dev) | http://localhost:4200 | `ng serve` |
+| Frontend (Docker) | http://localhost:8080 | nginx-unprivileged; API bound to loopback |
+| PostgreSQL | localhost:5432 (dev) / 5433 (prod host bind) | loopback-only mapping |
 
 ## Features
 
@@ -82,6 +114,34 @@ ng serve --port 4200
 - **Customers** — Account management, delivery addresses, contracts
 - **Reports & Analytics** — KPI dashboards, fleet utilization, delivery trends
 - **Administration** — User/role management, audit logs, feature flags
+
+## Multi-tenancy
+
+Every business row carries an `OrganizationId`. The tenant is taken **only** from the
+authenticated JWT (`OrganizationId` claim → `ICurrentUserService`); request bodies can no
+longer select it. Consequences when adding a feature:
+
+- Handlers call `var organizationId = _currentUser.RequireOrganizationId();` and add
+  `X.OrganizationId == organizationId` to **every** query, including by-id lookups.
+- A cross-tenant id must answer exactly like a missing one (`NotFoundException` → 404), so
+  ids are not enumerable across tenants.
+- Uniqueness checks (license plate, driver licence number, customer email, warehouse code)
+  are scoped to the organization, never global.
+- SignalR groups are `fleet-{organizationId}` / `vehicle-{vehicleId}`; `SubscribeToVehicle`
+  verifies ownership before joining, and positions are never broadcast to `Clients.All`.
+
+`backend/tests/Atlas.Application.Tests/TenantIsolationTests.cs` is the regression cover —
+extend it whenever you add a handler.
+
+## Testing
+
+```bash
+dotnet test backend/Atlas.sln                       # xUnit (tests are in the solution)
+cd frontend && npm test                             # vitest run
+```
+
+Release builds treat warnings as errors (`Directory.Build.props`), so CI fails on a new
+warning instead of letting it age.
 
 ## API Documentation
 

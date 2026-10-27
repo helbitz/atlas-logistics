@@ -1,5 +1,22 @@
 # Atlas — Code Review Summary
 
+> **Superseded in parts (2026-10-27).** This file records an earlier review pass and is
+> kept for history. Where it conflicts with the code today:
+> - "All 9 are resolved" was never verified by a build — it says so itself at the bottom.
+>   A later full audit (see `ASSESSMENT.md`) found further issues, several P0.
+> - **Item 1 was wrong about the migrations**: they were SQLite-dialect
+>   (`INSERT OR IGNORE`, `Sqlite:Autoincrement`), not PostgreSQL. They have since been
+>   deleted and regenerated for Npgsql — PostgreSQL is the only supported provider.
+> - The "known remaining gap" (telemetry never published) is closed:
+>   `POST /api/Telemetry/ingest` persists the position and broadcasts to the owning
+>   organization's group.
+> - "no runtime `UseSqlite`" was true again briefly, then SQLite was added as a dev option,
+>   and it is now removed for good: Npgsql is the single provider (see `ASSESSMENT.md` §9).
+> - Tenant isolation is now enforced in every handler and covered by
+>   `TenantIsolationTests`; the auth path gained lockout, rate limiting and real logout.
+>
+> Read `ASSESSMENT.md` for the current state of progress.
+
 Reviewer pass over the full solution (`.NET 9` Clean Architecture backend + `Angular 22` frontend),
 following the initial review that flagged 9 issues. All 9 are resolved, plus additional loose ends
 found during a second full pass.
