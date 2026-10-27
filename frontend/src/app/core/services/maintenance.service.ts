@@ -35,8 +35,9 @@ export class MaintenanceService {
   }
 
   createWorkOrder(order: Partial<WorkOrderDto>): Observable<{ workOrderId: number }> {
-    return this.http.post<{ success: boolean; data: { workOrderId: number } }>('/api/maintenance', order).pipe(
-      map(res => res.data)
+    // Create endpoints return the new id at the TOP level: { success: true, workOrderId: n }.
+    return this.http.post<{ success: boolean; workOrderId: number }>('/api/maintenance', order).pipe(
+      map(res => ({ workOrderId: res.workOrderId }))
     );
   }
 }

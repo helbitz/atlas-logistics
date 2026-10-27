@@ -377,6 +377,12 @@ platform is the fix — and the platform pin should go.
    handler level only, and `WebApplicationFactory` + Testcontainers (Postgres) would cover it end to end,
    including the `xmin` conflict and the filtered unique indexes that InMemory cannot express.
    No coverage threshold is configured.
+   Vitest also cannot instantiate anything Angular: `vitest.config.ts` runs plain `.spec.ts` files in
+   jsdom without the Angular plugin, so `TestBed` throws "Need to call TestBed.initTestEnvironment()
+   first" (verified by trying). That is why the create-response convention — the top-level id two
+   services used to unwrap wrongly — is not pinned by a test: a service spec needs
+   `@analogjs/vitest-angular` (or the integration suite above) first, and adding a toolchain dependency
+   is a decision, not a fix.
 8. ~~**Local dev environment.**~~ **Done.** `npm ci` on Windows works; vitest and `ng build` both run.
    `node_modules` is still per-platform — run `npm ci` after switching OS, not just after pulling.
 9. **The InMemory provider hides translation errors.** Three create handlers checked uniqueness with
