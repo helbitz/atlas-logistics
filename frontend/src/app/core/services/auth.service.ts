@@ -4,6 +4,8 @@ import { Router } from '@angular/router';
 import { firstValueFrom, of } from 'rxjs';
 import { catchError } from 'rxjs';
 import type { User, AuthResponse, UserProfile } from '../models';
+import { environment } from '../../../environments/environment';
+import { DEMO_REFRESH_TOKEN, DEMO_TOKEN, DEMO_USER } from '../demo/demo-data';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -29,6 +31,14 @@ export class AuthService {
       this._token.set(storedToken);
       this._user.set(JSON.parse(storedUser));
       if (storedRefresh) this._refreshToken.set(storedRefresh);
+    }
+
+    // Static demo: there is no login screen or API. Seed a PlatformOwner session so the
+    // visitor lands straight on the dashboard with every role-guarded route available.
+    if (environment.demo && !storedToken) {
+      this._token.set(DEMO_TOKEN);
+      this._user.set(DEMO_USER);
+      this._refreshToken.set(DEMO_REFRESH_TOKEN);
     }
 
     effect(() => {

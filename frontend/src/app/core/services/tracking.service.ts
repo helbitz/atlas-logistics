@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import { AuthService } from './auth.service';
+import { environment } from '../../../environments/environment';
 
 /**
  * Live tracking hub client.
@@ -18,6 +19,14 @@ export class TrackingService {
   readonly connected = signal(false);
 
   async startConnection(): Promise<boolean> {
+    // The static demo has no SignalR hub. Report the map as available so the page
+    // renders the mock fleet without spending time failing a websocket handshake on
+    // GitHub Pages (which has no /tracking-hub endpoint).
+    if (environment.demo) {
+      this.connected.set(true);
+      return true;
+    }
+
     if (!this.auth.token()) return false;
 
     // Re-use a live connection instead of stacking a second one on route re-entry.

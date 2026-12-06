@@ -1,0 +1,74 @@
+name: Deploy Atlas Demo to GitHub Pages
+
+# The demo is the Angular `demo` build: a static SPA that answers every API call from
+# mock data in the browser. It needs no .NET API, PostgreSQL or SignalR hub, so GitHub
+# Pages can host it as-is.
+#
+# Branch note: this repository's default branch is `master` (the existing ci.yml still
+# watches `main`/`develop`, which do not exist on this repo).
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/pages-demo.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-demo
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: frontend
+
+      # `--configuration demo` does two things: it swaps environment.demo.ts in
+      # (mock interceptor + hash routing) and builds a static production bundle.
+      - name: Build demo bundle
+        run: npm run build -- --configuration demo
+        working-directory: frontend
+
+      # GitHub Pages serves only the root index.html for this deployment. Hash
+      # routing keeps deep links in-page, but a stale /foo URL still gets the shell
+      # when it falls back to 404.html.
+      - name: Add SPA fallback page
+        run: cp dist/atlas-frontend/browser/index.html dist/atlas-frontend/browser/404.html
+        working-directory: frontend
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist/atlas-frontend/browser
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

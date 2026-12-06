@@ -2,9 +2,11 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { roleDataGuard } from './core/guards/role.guard';
+import { environment } from '../environments/environment';
 
 export const routes: Routes = [
-  { path: '', redirectTo: '/auth/login', pathMatch: 'full' },
+  // Demo mode auto-signs the visitor in, so the landing route opens the dashboard.
+  { path: '', redirectTo: environment.demo ? '/dashboard' : '/auth/login', pathMatch: 'full' },
   
   // Auth routes (public)
   {
