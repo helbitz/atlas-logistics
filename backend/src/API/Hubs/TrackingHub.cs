@@ -23,30 +23,35 @@ public class TrackingHub : Hub
     private long? OrganizationId =>
         long.TryParse(Context.User?.FindFirst(OrganizationIdClaim)?.Value, out var v) && v > 0 ? v : null;
 
-    public async Task SubscribeToVehicle(long vehicleId, CancellationToken cancellationToken = default)
+    // Hub methods deliberately take no CancellationToken parameter. The JSON hub protocol
+    // counts every declared parameter (including an optional CancellationToken), so a
+    // browser invocation such as SubscribeToFleet() failed with "Invocation provides 0
+    // argument(s) but target expects 1" and live subscriptions never joined a group.
+    // Context.ConnectionAborted is the cancellation token SignalR supplies per connection.
+    public async Task SubscribeToVehicle(long vehicleId)
     {
         var organizationId = RequireOrganization();
 
         var belongsToCaller = await _db.Vehicles.AsNoTracking()
-            .AnyAsync(v => v.Id == vehicleId && v.OrganizationId == organizationId, cancellationToken);
+            .AnyAsync(v => v.Id == vehicleId && v.OrganizationId == organizationId, Context.ConnectionAborted);
 
         if (!belongsToCaller)
             // Same answer for "not yours" and "does not exist" — vehicle ids must not be enumerable.
             throw new HubException("Vehicle not found.");
 
-        await Groups.AddToGroupAsync(Context.ConnectionId, $"vehicle-{vehicleId}", cancellationToken);
+        await Groups.AddToGroupAsync(Context.ConnectionId, $"vehicle-{vehicleId}", Context.ConnectionAborted);
     }
 
-    public async Task UnsubscribeFromVehicle(long vehicleId, CancellationToken cancellationToken = default)
+    public async Task UnsubscribeFromVehicle(long vehicleId)
     {
         RequireOrganization();
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"vehicle-{vehicleId}", cancellationToken);
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"vehicle-{vehicleId}", Context.ConnectionAborted);
     }
 
-    public async Task SubscribeToFleet(CancellationToken cancellationToken = default)
+    public async Task SubscribeToFleet()
     {
         var organizationId = RequireOrganization();
-        await Groups.AddToGroupAsync(Context.ConnectionId, $"fleet-{organizationId}", cancellationToken);
+        await Groups.AddToGroupAsync(Context.ConnectionId, $"fleet-{organizationId}", Context.ConnectionAborted);
     }
 
     private long RequireOrganization() =>
