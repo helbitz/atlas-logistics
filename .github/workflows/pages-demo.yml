@@ -38,7 +38,10 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        # Angular 22's optional vitest peer (^4) conflicts with the project's Vitest 2
+        # under npm 10's strict peer resolution. The existing local install already
+        # works; --legacy-peer-deps lets CI reproduce it instead of failing ERESOLVE.
+        run: npm ci --legacy-peer-deps
         working-directory: frontend
 
       # `--configuration demo` does two things: it swaps environment.demo.ts in
